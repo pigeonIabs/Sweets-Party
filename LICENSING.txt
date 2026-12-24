@@ -18,15 +18,37 @@ original source link, license link, and description of the landscape
 crop and puzzle masks are in assets/achievements/ARTWORK-LICENSE.txt.
 That artwork's noncommercial and share-alike conditions remain in force.
 
+The campaign map uses Kirby sprites from Kirby Super Star Ultra.
+Sprite sheet extracted by Drshnaps (http://www.drshnaps.com/).
+Game and characters by HAL Laboratory and Nintendo.
+
+The Void encounter adapts supplied Magolor Soul pixel artwork. Its
+teleport cues are isolated from a supplied recording of Kirby's Return
+to Dream Land Deluxe. Both are excluded from the code license.
+
+The forest and summit adapt the supplied Whispy Woods sprites from Kirby
+Mass Attack and the King Dedede and Meta Knight sprites from Kirby Super
+Star Ultra. Sprite extraction by Drshnaps (http://www.drshnaps.com/).
+Game and characters by HAL Laboratory and Nintendo. This artwork is
+excluded from the code license.
+
+The summit uses Waddle Dee frames from Kirby Super Star Ultra, extracted
+by Eureka. The story uses selected poses from the supplied Kirby Customs
+- Magolor (KSSU-Style) sheet. The Master Crown pixel art adapts the
+supplied design reference. These assets are excluded from the code license.
+
+The collection pins reuse those campaign sprites, Waddle Doo frames
+extracted by Eureka, guest and sweet cards, helper artwork and the local
+Kirby Cafe illustration. The Orange Ocean pin adapts the mural by RK-d.
+See assets/achievements/ARTWORK-LICENSE.txt for credit and license terms.
+
+The Castle Dedede exterior adapts the supplied reference from Kirby:
+Right Back at Ya! Escargoon's poses adapt the supplied pixel artwork
+and expression references. These assets are excluded from the code license.
+
 Runtime dependency licenses are in LICENSES/runtime-dependencies.txt.
 Fredoka and Nunito retain the SIL Open Font License, version 1.1, with
 their full notices in LICENSES/Fredoka-OFL.txt and LICENSES/Nunito-OFL.txt.
-
-The matching original game code and rebuild files are provided in a
-separate source download. The source archive includes the compressed
-assets required for a complete rebuild.
-Use the corresponding source link in the release notes at
-https://github.com/pigeonIabs/Sweets-Party/releases/tag/v0.2.2
 
 When redistributing the game, provide matching corresponding source
 through a method permitted by AGPL. Modified versions supporting remote

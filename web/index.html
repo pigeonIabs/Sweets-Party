@@ -2,31 +2,19 @@
 <html lang="en">
   <head>
     <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <script>
-      (() => {
-        let savedTheme;
-        try {
-          savedTheme = localStorage.getItem("ksp-theme");
-        } catch {}
-        const theme = savedTheme === "night" || savedTheme === "dark" ? "night"
-          : savedTheme === "day" || savedTheme === "light" ? "day"
-          : matchMedia("(prefers-color-scheme: dark)").matches ? "night" : "day";
-        document.documentElement.dataset.theme = theme;
-        document.documentElement.style.colorScheme = theme === "night" ? "dark" : "light";
-      })();
-    </script>
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
     <style>
       html { background-color: #795257; }
       html[data-theme="night"] { background-color: #3c2932; }
     </style>
-    <link rel="preload" as="image" href="/title-screen/kirbys-sweets-party-title-screen.avif" fetchpriority="high" />
     <link rel="preload" as="font" type="font/woff2" href="/fonts/f-l.woff2" crossorigin />
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" type="image/webp" href="/assets/berry-BuJ7Kg_j.webp" />
     <title>Kirby's Sweets Party</title>
-    <script type="module" crossorigin src="/assets/index-CDRFLf0f.js"></script>
-    <link rel="modulepreload" crossorigin href="/assets/react-vendor-_wwgRQlv.js">
-    <link rel="stylesheet" crossorigin href="/assets/index-BKbCWBZS.css">
+    <script type="module" crossorigin src="/assets/index-BjGjMS82.js"></script>
+    <link rel="modulepreload" crossorigin href="/assets/react-vendor-KQELvg6k.js">
+    <link rel="modulepreload" crossorigin href="/assets/game-rules-B-t5ualm.js">
+    <link rel="modulepreload" crossorigin href="/assets/cottage-shaders-Fia0t30q.js">
+    <link rel="stylesheet" crossorigin href="/assets/index-B2dicjrX.css">
   </head>
   <body>
     <div id="root"></div>

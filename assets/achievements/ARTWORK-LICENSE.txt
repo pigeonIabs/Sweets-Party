@@ -7,6 +7,6 @@ https://www.newgrounds.com/art/view/rk-d/kirby-30th-anniversary-orange-ocean
 Licensed under Creative Commons Attribution-NonCommercial-ShareAlike 3.0 Unported
 https://creativecommons.org/licenses/by-nc-sa/3.0/
 
-The game displays a landscape crop through dynamically generated puzzle-piece masks. The crop removes the artist handle from the lower edge so the mural contains no lettering. The illustration itself has no painted or generative changes.
+The game displays a landscape crop through dynamically generated puzzle-piece masks. The crop removes the artist handle from the lower edge so the mural contains no lettering. The Orange Ocean completion pin uses a crop of the same illustration, clipped to a puzzle tab and reduced to a limited pixel palette. Small details such as the face and highlights have been adjusted on that grid. The pin has a light border for display on a portrait. The mural itself is unchanged. The pin adaptation is also provided under CC BY-NC-SA 3.0.
 
 Kirby and related characters are properties of Nintendo and HAL Laboratory. The artwork credit does not imply the artist endorses this game.

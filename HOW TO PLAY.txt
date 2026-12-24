@@ -2,42 +2,259 @@ KIRBY'S SWEETS PARTY
 
 LOCAL SINGLE PLAYER
 
-1. Extract the entire playable GitHub ZIP and double click launch-game.bat in the extracted folder.
-2. Wait for the local game to open in your browser.
-3. Leave the online room code blank.
-4. Choose Classic or Extended under Local single player.
-5. Choose the number and difficulty of AI rivals.
-6. Start the game.
+1. Extract the playable ZIP and double click launch-game.bat.
+2. In the cottage, enter your chef name. Select the round table or Play.
+3. Choose Free Play, then Classic or Extended. Pick your rivals and difficulty.
+4. Choose Start Party to play from above the table.
+
+If you have a saved solo session, Continue appears beside your chef name in
+the cottage. You can switch between day and night in the header.
+
+FIRST LAUNCH ON WINDOWS
+
+Extract the whole game before starting. If Windows has no compatible
+Node.js, the launcher checks for an offline Node ZIP beside launch-game.bat
+and otherwise downloads the runtime. Leave that inner ZIP unopened.
+Keep the launcher window open while setup checks and repairs the files.
+Only browser invite links need the separate Cloudflare download.
+
+If setup stops, follow the steps above the pause message. If it happens
+again, share the KSP-DEP code and error text. Setup saves its log under
+%LOCALAPPDATA%\Kirby's Sweets Party\dependencies when that folder is writable.
+You do not need to delete your saves to repair the game tools.
+
+JUKEBOX
+
+Select the jukebox above the fireplace. Press the top pink key to choose a
+song. The lower key switches between Autoplay and Loop track. Use the
+controls on the shelf to skip, pause or adjust the volume.
+
+Choose Boss Themes to play tracks 13 to 15 anywhere the jukebox is
+available. The songs are Windfall, Duel for the Last Slice (Reprise)
+and After the Door.
+
+Away from the cottage menu, select the music note in the top corner to
+visit the jukebox. Back returns you to where you were. Boss battles have
+their own music and the jukebox is unavailable during those fights.
+Your selection resumes when you leave the battle.
+
+CHEATS
+
+Open Settings and choose Cheats from the cottage, the campaign map or
+the table. Choose Edit stage clears, check or uncheck individual stages,
+then select Save changes. Cancel discards your edits. The map updates
+without changing scores, attempts, achievements or rewards. You can still
+earn rewards by playing. Stages you have attempted remain replayable.
+
+Choose Edit achievements to search by name or goal. Check a goal to
+complete it, uncheck it to earn it again, or choose Reset all to start
+from zero. Select Save changes to apply your choices. You keep your
+stats, stage clears and earned rewards.
+
+New completions play the achievement notification. Open Achievements
+to watch the pieces fly into place. If the puzzle is already open, the
+pieces move as soon as you save.
+
+Set 100% Save File is separate. Confirming it clears all 12 stages, raises
+your stats and unlocks every achievement in this browser. Editing stage
+clears later won't undo those unlocks. Trainer controls appear during solo
+matches. Online multiplayer rooms disable in-game match cheats for fair play.
+
+CAFÉ CAMPAIGN
+
+Choose Play, then Café Campaign. Walk up to a door and press Up, tap
+the door or use the Play button. Press Esc or tap the menu
+button to see the current goal, rewards and difficulty. Choose the rival
+portrait for the opening sweets and a tip. Clear each match goal to
+unlock the next door. Check marks show stages you have cleared.
+
+Left / Right or A / D   Walk
+Space or Z              Jump. Hold to float.
+Up or Enter             Enter a nearby door or step through a portal
+Down or S               Drop through a platform
+X                       Inhale apples and stars from solid ground
+1 / 2 / 3               Switch between unlocked worlds
+[ / ]                   Previous or next door
+B                       Jump to the boss door or portal
+R                       Return to the start of the current map
+N                       Switch between day and night
+Esc or M                Pause or resume
+
+Tap the map name to choose a stop. On desktop, use the top corners for
+Back, Collection, Boss Rush, music, lighting, rules, settings and pause.
+Walk up to a door to see its goal and a Play, Continue or Replay button.
+The pause menu also has Collection, Boss Rush, music, rules and settings.
+On touchscreens, hold a direction with one thumb and Jump with the other.
+Try X at the first tree. Apples grow back. Jumping stops the pull.
+Hold X in the air to start inhaling as soon as you land. Release X
+before landing to cancel. Touch a star from any side to collect it.
+Stars save automatically. You can clear the campaign without finding them all.
+
+WORLD 1   APPLEWOOD GROVE   ·   1 / 2 / 3 / 6
+
+ 1. Green Greens. Finish 2 sweets for the Bandana Waddle Dee pin.
+ 2. Candy Creek. Earn 9 points from finished sweets for Rick’s Toast.
+ 3. Honeycomb Hollow. Place 3 ingredients on Kine’s sweets for Kine’s Bubble.
+ 4. Whispy Woods. Outscore Whispy at the party for the Whispy Woods pin.
+
+Green Greens also gives you Waddle Doo’s portrait. Honeycomb Hollow gives
+you the Emerald board and Whispy Woods gives you Shadow Kirby’s portrait.
+
+After beating Whispy, watch the roots retreat. Walk right into Breezy Downs.
+
+WORLD 2   BREEZY DOWNS   ·   5 / 6 / 7 / 8
+
+ 5. Cloudy Park. Beat Meta Knight with a heart for his Mask and the Royal
+    Purple board.
+ 6. Pinwheel Pastures. Beat Shadow Kirby for his pin.
+ 7. Skyway Crossing. Beat Coo by 3 or more for Coo in Flight.
+ 8. Castle Dedede. Outscore both rivals at the party for the King Dedede pin.
+
+You can explore below the cliff before beating Dedede. Once you win, the
+guards open the sewer gate. Press Up in front of the gate to go underground.
+
+WORLD 3   MOONFLOW SEWERS   ·   8 / 8 / 8 / 9
+
+ 9. Sluice Gate. Beat Waddle Doo to earn the “Beam Attack!” pin.
+10. The Pump Room. Give Blue Kirby 2 ingredients and win for his pin.
+11. Starlight Spillway. Beat Kirby by 3 or more for Kirby’s Smile.
+12. The Void. Outscore Magolor Soul at the party for the Master Crown.
+
+Clear Starlight Spillway to open the rift. Press Up at the rift to reach
+the Void. The portal on the left takes you back to the sewers.
+
+For a separate walking tour, open World Maps.html. Its doors simulate
+stage clears without playing matches or changing your campaign save.
+
+Either place counts for the first three goals. From door 4 on, meet the
+stage goal and finish ahead after guest points. A tie means a retry.
+Select the goal or Boss guide at the table to see the rules.
+
+THE MASTER CROWN
+
+Whispy, Dedede and Meta Knight each carry a shard of the Master Crown.
+Win their parties to break the links. Bosses use the usual Classic ending.
+When the sweets deck is empty and someone clears their board, finish that
+turn. The last player to complete a sweet invites first. Everyone gets
+three invitations plus one for each heart. Cooking and guests both score.
+
+WHISPY WOODS   ·   10 SWEETS
+
+  Apple drop       An apple grows above a marked spot on your sweet.
+                   On pick three or at turn end it knocks one ingredient
+                   off that spot. If the spot is empty or you finished
+                   the sweet, it misses. Swapping cards moves the target.
+  Air puff         After pick two, Whispy blows one ingredient off your
+                   tray. An empty tray leaves him nothing to take.
+  Root snare       After pick one, the roots pull the remaining marked
+                   chips underground until your turn ends.
+
+CASTLE DEDEDE   ·   15 SWEETS
+
+Dedede and Meta Knight attack together but compete for the party win.
+Beat both scores. Stop a solo attack to prevent that
+rival from powering up the next Royal Launch. Stored ingredients count.
+
+  Dee couriers     Finish your sweet or fill two slots on the same sweet
+                   of yours this turn. Otherwise Dedede earns another
+                   guest invitation.
+  Crescent shot    Give Meta Knight an ingredient by your second pick
+                   or he cuts one pick from this turn.
+  Hammer feast     Use the marked ingredient on your board or Meta
+                   Knight’s to deny Dedede 2 points.
+  Mach tornado     Place on two different boards in one turn to deny
+                   Meta Knight 2 points.
+  Royal launch     After each pair of solo attacks, each rival you missed
+                   gets one extra pick. Form a heart on the launch turn
+                   to cancel all charged picks.
+
+If no suitable ingredient is available for Crescent Shot or Hammer Feast,
+the warning lets you use any placement instead.
+
+THE VOID   ·   12 SWEETS
+
+Magolor Soul starts with three picks and can earn a fourth. Use Skip or
+Escape to skip the entrance. Spells also affect helper picks.
+
+  Black Hole       Your first pick closes its row and column. Hover or
+                   focus a chip to see which chips stay open. The lanes
+                   reopen when you return every pick or end the turn.
+  Crown thorns     Each thorn you take earns Magolor 2 points. With four
+                   or fewer sweets left in the deck, up to four chips
+                   grow thorns instead of three.
+  Rift beam        Take one or more marked chips and Magolor gets a
+                   fourth pick next turn. Return them all to cancel it.
+
+Returning a thorn cancels its cost. If a Black Hole leaves you with no
+legal market pick, free up space on your tray or pass.
+
+Save & exit keeps one unfinished stage. Select Continue at the cottage or
+in the pause menu to resume. Press Up at a saved door to choose Continue or New
+game. New game deals a fresh match at that stage. Replacing a match keeps
+all stage clears and rewards. Free Play leaves your campaign save alone.
+To leave without saving, choose Stage select and confirm Abandon stage.
+
+COLLECTION AND ACHIEVEMENTS
+
+Open Collection beside your chef name, on the map or at the puzzle.
+On a small screen, look for the pin button. Choose a pin to see it
+on your portrait. Select Wear pin to put it on or Remove pin to take it off.
+Use the arrow keys to move and Page Up or Page Down to turn the page.
+
+Every campaign stage has its own pin and puzzle piece. Choose a stage pin
+to see your record or travel to its door. Later pins stay hidden until
+you reach their stage, unless you choose Reveal pin.
+
+In Free Play or the campaign, finish a solo game to fill your album.
+Under Sweets, each menu needs three different sweets. Serve them in any
+order, even over several games. Under Guests, invite a guest and score
+at least one point from them in the same game. For example, Lololo and
+Lalala need both a blue and a pink sweet. Key Dee needs yellow or brown.
+
+Look for a pin on a guest who would score or on the last sweet missing
+from a menu. You still need to invite that guest or finish that sweet.
+Some menu entries link to stages that offer the card in every new game.
+For the full deck in Extended Free Play, set Extra sweet cards to All.
+
+Special has four map pins, one for finding every star on each map, and
+seven single-game feats. Finish the 75-piece puzzle for the Orange Ocean
+pin. The 56 pins and nine unlockable portraits and boards all count toward
+your collection. Starting portraits and boards are ready to use right away.
+
+Earned cosmetics and puzzle positions from earlier editions carry over in
+the same browser. Clears and best scores stay with each stage, even when
+its door number changes. The map points you to the first uncleared stage.
+Each retired map skin you earned becomes a different wearable pin.
+
+Select the puzzle tray or the open box by the bed to visit Achievements.
+Point to a piece or tap it to see its goal. Earned pieces settle in when you
+visit. With a keyboard, use the arrow keys to move, Enter to pin a goal and
+Escape to dismiss it. The box lid reveals the picture when the last piece
+settles into place.
 
 The game always starts locally at 127.0.0.1. The game folder can be copied to
 another Windows computer and launched there directly. Required tools are prepared
 automatically under that computer's LocalAppData folder.
 
-PRIVATE ONLINE GAME
+ONLINE PLAY WITH FRIENDS
 
-Double click launch-game.bat normally. On the main menu, choose Classic room or
-Extended room under Create online room. The game prepares the Cloudflare tool
-outside the game folder at that moment, starts the private connection, creates a
-room code, and shows the online lobby. Use Copy invite and keep the launcher
-window open until the match ends.
+Select Play, then Play with Friends. Enter your name and choose Host online
+room. Leave the room code blank for a random 5-character code or enter your
+own with 3 to 12 letters or numbers.
 
-To enter a room, open the host's invite, type the five character room code, and
-choose Join Room. A blank room code always leaves the main menu in local single
-player mode.
+Friends who have the game simply open Play with Friends, enter your 5-character
+code, and choose Join room to connect directly peer-to-peer from anywhere in
+the world with encrypted WebRTC.
 
-Online rooms can mix human and AI players. A joining human automatically takes
-one reserved AI seat when the lobby is full. The host can adjust the remaining
-AI seats and difficulties until the match starts.
+For friends without the game installed, or on networks that block direct
+peer-to-peer connections, click Copy browser link inside the party lobby. Send
+them that link so they can join the exact same table in any modern web browser.
+Keep the launcher window open until the party ends.
 
-Your friends only need a current web browser. They do not need this folder.
-The invite uses a temporary HTTPS trycloudflare.com address. It does not show
-your home IP address and it does not require router port forwarding.
+Inside the lobby, the host can lock or unlock the room, remove guests, and mix
+human and AI players. A joining human automatically takes one reserved AI seat
+when the lobby is full.
 
-The temporary address changes whenever the launcher starts. Cloudflare operates
-the free relay and can observe connection metadata. Its Quick Tunnel service has
-no uptime guarantee.
-
-TRUSTED HOME NETWORK GAME
-
-Online rooms use the same main menu flow on a home network. Close the launcher
-window to stop hosting.
+The optional browser link uses a temporary HTTPS trycloudflare.com address with
+a private join key. It hides your home IP address and requires no port
+forwarding. The temporary address changes whenever the launcher restarts.

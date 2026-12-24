@@ -1,12 +1,11 @@
 @echo off
 setlocal EnableExtensions DisableDelayedExpansion
-pushd "%~dp0" || exit /b 1
+pushd "%~dp0" || goto folder_unavailable
 
 if not exist "%~dp0host.mjs" goto build_missing
 if not exist "%~dp0web\index.html" goto build_missing
 
 if not defined LOCALAPPDATA if defined USERPROFILE set "LOCALAPPDATA=%USERPROFILE%\AppData\Local"
-set "KSP_DEP_ROOT=%LOCALAPPDATA%\Kirby's Sweets Party\dependencies"
 set "KSP_PS_DIR=%SystemRoot%\System32\WindowsPowerShell\v1.0"
 set "PATH=%KSP_PS_DIR%;%SystemRoot%\System32;%PATH%"
 set "NODE_OPTIONS="
@@ -14,6 +13,12 @@ set "KSP_NODE="
 set "KSP_NODE_CANDIDATE=%ProgramFiles%\nodejs\node.exe"
 call :use_node_candidate
 if defined KSP_NODE goto launch_game
+if not defined ProgramW6432 goto search_path
+if /I "%ProgramW6432%"=="%ProgramFiles%" goto search_path
+set "KSP_NODE_CANDIDATE=%ProgramW6432%\nodejs\node.exe"
+call :use_node_candidate
+if defined KSP_NODE goto launch_game
+:search_path
 for /f "delims=" %%I in ('where.exe "$PATH:node.exe" 2^>nul') do (
   set "KSP_NODE_CANDIDATE=%%I"
   call :use_node_candidate
@@ -25,7 +30,7 @@ if not exist "%KSP_PS_DIR%\powershell.exe" goto powershell_missing
 echo Preparing the game tools outside the game folder...
 "%KSP_PS_DIR%\powershell.exe" -NoProfile -ExecutionPolicy Bypass -File "%~dp0install-dependencies.ps1" -RunPreparedGame %*
 if "%ERRORLEVEL%"=="79" goto dependency_repair_failed
-if not "%ERRORLEVEL%"=="0" goto host_failed
+if not "%ERRORLEVEL%"=="0" goto setup_or_host_failed
 goto finished
 
 :launch_game
@@ -52,6 +57,13 @@ exit /b 0
 "%KSP_NODE_CANDIDATE%" -e "const [major, minor] = process.versions.node.split('.').map(Number); process.exit(major > 20 || (major === 20 && minor >= 19) ? 0 : 1)" >nul 2>nul
 if "%ERRORLEVEL%"=="0" set "KSP_NODE=%KSP_NODE_CANDIDATE%"
 exit /b 0
+
+:folder_unavailable
+echo Game startup KSP-LAUNCH-104
+echo Windows could not access the game folder.
+echo Extract the entire ZIP to a local folder and run launch-game.bat there.
+pause
+exit /b 1
 
 :build_missing
 echo.
@@ -92,6 +104,16 @@ pause
 popd
 exit /b 1
 
+:setup_or_host_failed
+set "KSP_HOST_EXIT=%ERRORLEVEL%"
+echo.
+echo Startup stopped with Windows exit code %KSP_HOST_EXIT%. See the message above.
+echo If Windows blocked PowerShell setup, install Node.js 20.19.0 or newer
+echo from https://nodejs.org/ and run launch-game.bat again.
+pause
+popd
+endlocal & exit /b %KSP_HOST_EXIT%
+
 :host_failed
 set "KSP_HOST_EXIT=%ERRORLEVEL%"
 echo.
@@ -106,11 +128,8 @@ endlocal & exit /b %KSP_HOST_EXIT%
 :dependency_repair_failed
 echo.
 echo Dependency repair KSP-LAUNCH-101
-echo The dependency installer reported the exact cause and recovery steps above.
-echo Its diagnostic record is stored here:
-echo "%KSP_DEP_ROOT%\dependency-error.json"
-echo Its full activity log is stored here:
-echo "%KSP_DEP_ROOT%\dependency-install.log"
+echo Follow the steps above, then run launch-game.bat again.
+echo If setup still fails, share the KSP-DEP code and the error text above.
 pause
 popd
 endlocal
