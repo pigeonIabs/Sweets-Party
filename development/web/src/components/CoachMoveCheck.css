@@ -1,0 +1,72 @@
+.c19 .coach-check-toggle {
+  position: relative;
+  pointer-events: auto;
+  padding: 5px 9px;
+  background: var(--surface);
+  border: 1px solid var(--line-strong);
+  border-bottom-width: 3px;
+  border-radius: 6px;
+  color: var(--ink);
+  font: inherit;
+  font-size: .79rem;
+  font-weight: 900;
+  cursor: pointer;
+}
+.c19 .coach-check-toggle:is(:hover, [aria-pressed="true"]) {
+  background: var(--custard);
+  color: #39251d;
+  border-color: #946139;
+}
+.coach-check-toggle[aria-pressed="true"]::after {
+  content: "Choose a move to preview it";
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  background: var(--surface);
+  border-bottom: 3px solid var(--custard);
+  padding: 6px 10px;
+  color: var(--ink);
+  white-space: nowrap;
+  box-shadow: var(--shadow-soft);
+  pointer-events: none;
+}
+.coach-check {
+  width: min(720px, 94vw);
+  max-height: 92dvh;
+  padding: clamp(14px, 3vw, 26px);
+  color: var(--ink);
+  background: var(--surface);
+  border: 2px solid var(--line-strong);
+  border-top: 6px solid var(--strawberry);
+  box-shadow: var(--shadow);
+  border-radius: 12px;
+  text-align: left;
+  line-height: 1.4;
+  font-size: .96rem;
+  font-weight: 650;
+  overflow-wrap: anywhere;
+}
+.coach-check::backdrop { background: rgb(40 18 31 / 55%); }
+.coach-check header, .coach-check footer { display: flex; align-items: center; gap: 12px; }
+.coach-check h2, .coach-check h3, .coach-check p { margin: 0; }
+.coach-check h2 { font-size: clamp(1.15rem, 3vw, 1.55rem); line-height: 1.13; }
+.coach-check header strong, .coach-check small { font-size: .82rem; color: var(--muted); }
+.coach-check > p { margin-top: 14px; }
+.coach-check .coach-difference { font-size: 1.02rem; font-weight: 800; }
+.coach-lines {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 20px;
+  margin-block: 18px 12px;
+}
+.coach-line { flex: 1 1 240px; border-top: 3px solid var(--custard); padding-top: 8px; }
+.coach-line + .coach-line { border-color: var(--mint); }
+.coach-line h3 { font-size: .85rem; color: var(--muted); margin-bottom: 4px; }
+.coach-line strong { font-size: 1.05rem; font-weight: 900; }
+.coach-line p, .coach-line details { margin-top: 7px; }
+.coach-line summary { font-size: .87rem; cursor: pointer; font-weight: 850; }
+.coach-line ol { padding-left: 1.5em; margin: 5px 0 0; font-size: .89rem; }
+.coach-line li + li { margin-top: 4px; }
+.coach-check footer { margin-top: 18px; justify-content: end; flex-wrap: wrap; gap: 8px; }
+.coach-check footer button:first-child { margin-right: auto; }
+.coach-check :focus-visible, .c19 .coach-check-toggle:focus-visible { outline: 3px solid var(--sky); outline-offset: 3px; }

@@ -1,4 +1,18 @@
-* -text
-/.gitattributes export-ignore
-/.gitignore export-ignore
-/README.md export-ignore
+﻿* text=auto eol=lf
+*.bat text eol=crlf
+*.ps1 text eol=crlf
+*.wasm binary
+*.br binary
+*.cel binary
+*.exe binary
+*.dll binary
+*.png binary
+*.webp binary
+*.avif binary
+*.ogg binary
+*.flac binary
+*.wav binary
+*.bin binary
+game/host.mjs linguist-generated=true
+game/web/** linguist-generated=true
+package-lock.json linguist-generated=true

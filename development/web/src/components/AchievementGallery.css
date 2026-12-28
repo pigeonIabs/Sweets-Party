@@ -1,0 +1,235 @@
+.menu-kicker {
+  margin: 0 0 3px;
+  color: var(--strawberry);
+  font-size: 0.72rem;
+  font-weight: 1000;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.menu-back-button {
+  width: fit-content;
+  display: inline-flex;
+  gap: 8px;
+  align-items: center;
+  border: 0;
+  padding: 8px 0;
+  color: var(--muted);
+  background: transparent;
+  font-weight: 950;
+}
+
+.menu-back-button span {
+  color: var(--strawberry);
+  font-size: 1.3rem;
+  transition: transform 150ms ease;
+}
+
+.menu-back-button:hover,
+.menu-back-button:focus-visible {
+  color: var(--ink);
+}
+
+.menu-back-button:hover span,
+.menu-back-button:focus-visible span {
+  transform: translateX(-4px);
+}
+
+/* The piece highlights stay on the floor tray throughout camera travel. */
+.tray-puzzle {
+  --card: #fff3d6;
+  --print: #583024;
+  --rubric: #ae294e;
+  --border: #e7a56a;
+  --shadow: #5c281f66;
+  position: relative;
+  width: 100%;
+  height: 100%;
+  container-type: inline-size;
+  user-select: none;
+  pointer-events: auto;
+  color: var(--print);
+}
+
+:root[data-theme="night"] .tray-puzzle {
+  --card: #273459;
+  --print: #fff3d6;
+  --rubric: #ffc39c;
+  --border: #71628b;
+  --shadow: #150d2b99;
+}
+
+.tray-puzzle[inert] { pointer-events: none; }
+.puzzle-picture { display:block; width:100%; height:100%; }
+.puzzle-highlight {
+  position:absolute; height:auto; translate:-50% -50%;
+  pointer-events:none;
+}
+.puzzle-seats {
+  position:absolute; inset:0;
+  pointer-events:none;
+}
+.puzzle-seats button {
+  position:absolute; translate:-50% -50%;
+  width:4.5%; height:8.5%;
+  min-width:0; min-height:0;
+  border:0; padding:0; opacity:0;
+}
+/* Keep the goal inside the frame when the piece is near a corner. */
+.puzzle-goal {
+  --w: min(90%, clamp(235px, 27cqw, 345px));
+  position: absolute;
+  width: var(--w);
+  left: var(--anchor, 50%);
+  top: var(--baseline, 5%);
+  transform: translateX(-50%);
+  display: grid;
+  gap: .26em;
+  padding: .8em 1em;
+  border: 2px solid var(--border);
+  border-left: .42em solid var(--rubric);
+  background: var(--card);
+  color: var(--print);
+  box-shadow: -2px 5px 0 var(--border), -4px 10px 18px var(--shadow);
+  pointer-events: none;
+  font: 750 clamp(12.5px, 1.33cqw, 18px)/1.28 "Nunito", sans-serif;
+}
+.puzzle-goal strong {
+  font: 650 1.34em/1.05 "Fredoka", sans-serif;
+}
+.puzzle-goal em { color: var(--rubric); font: 900 .94em/1.24 "Nunito", sans-serif; }
+
+.puzzle-imprint,
+.puzzle-complete {
+  position: absolute;
+  left: 50%;
+  transform: translateX(-50%);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--print);
+  background: var(--card);
+  border: 1px solid var(--border);
+  box-shadow: 0 2px 0 var(--shadow);
+}
+
+.puzzle-imprint {
+  bottom: 2.6%;
+  width: 35%;
+  gap: 1.2em;
+  height: 4.5%;
+  white-space: nowrap;
+  font: 800 min(1.65cqw, 18px)/1.2 "Nunito", sans-serif;
+}
+
+.puzzle-imprint a { color: inherit; text-underline-offset: .17em; }
+.puzzle-imprint a:hover,
+.puzzle-imprint a:focus-visible { color: var(--rubric); }
+.puzzle-complete {
+  top: 5%;
+  width: max-content;
+  white-space: nowrap;
+  padding: .43em 1.4em;
+  font: 650 2.7cqw/1.1 "Fredoka", sans-serif;
+  border-bottom: .17em solid var(--border);
+}
+
+.achievement-toast {
+  position: fixed;
+  z-index: 5000;
+  right: 22px;
+  bottom: 22px;
+  width: min(390px, calc(100vw - 32px));
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: 10px;
+  align-items: center;
+  padding: 13px 19px 13px 10px;
+  clip-path: polygon(0 11px, 11px 0, calc(100% - 15px) 0, 100% 15px, 100% calc(100% - 9px), calc(100% - 9px) 100%, 0 100%);
+  color: var(--ink);
+  background: color-mix(in srgb, var(--paper) 96%, transparent);
+  box-shadow: 0 20px 50px rgba(69, 38, 34, 0.3);
+  animation: achievement-toast-arrive 460ms cubic-bezier(0.2, 0.82, 0.22, 1) both;
+}
+
+.achievement-toast__piece {
+  width: 94px;
+  height: 94px;
+  object-fit:contain;
+  filter: drop-shadow(0 8px 9px rgba(86, 50, 37, 0.22));
+}
+
+
+.achievement-toast > div {
+  display: grid;
+  gap: 1px;
+}
+
+.achievement-toast small {
+  color: var(--strawberry);
+  font-size: 0.65rem;
+  font-weight: 1000;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.achievement-toast strong {
+  font-family: "Fredoka", "Nunito", sans-serif;
+  font-size: 1.22rem;
+}
+
+.achievement-toast span {
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+}
+
+:root[data-theme="night"] .achievement-toast {
+  color: #fff2f6;
+  background: rgba(45, 36, 46, 0.97);
+  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.46);
+}
+
+@keyframes achievement-toast-arrive {
+  from {
+    opacity: 0;
+    transform: translateY(30px) scale(0.94) rotate(1deg);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1) rotate(0);
+  }
+}
+
+@media (max-width: 680px) {
+  .achievement-toast {
+    right: 16px;
+    bottom: 16px;
+    grid-template-columns: 78px minmax(0, 1fr);
+  }
+
+  .achievement-toast__piece {
+    width: 76px;
+    height: 76px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .achievement-toast {
+    animation: none;
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .puzzle-imprint {
+    bottom:auto; top:108%; width:max-content; height:auto;
+    max-width:100%; padding:6px; gap:.7em; font-size:clamp(10px,3.1cqw,14px);
+  }
+}
+@media (max-aspect-ratio: 3/4) {
+  .puzzle-goal {
+    top:calc(113% + 36px);
+    --w: min(100%,335px); left:50%; font-size:clamp(13px,3.3cqw,17px);
+  }
+  .puzzle-complete { font-size:clamp(11px,3.3cqw,22px); }
+}

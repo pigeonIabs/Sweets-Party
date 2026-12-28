@@ -1,0 +1,19 @@
+[package]
+name = "star_engine"
+version = "0.1.0"
+edition = "2021"
+
+[lib]
+name = "star_engine"
+crate-type = ["cdylib", "rlib"]
+
+[[bin]]
+name = "star_train"
+path = "src/bin/star_train.rs"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+strip = true

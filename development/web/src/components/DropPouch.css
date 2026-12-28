@@ -1,0 +1,144 @@
+/* The supply occupies the unused part of the deck's lane. It never
+   participates in board sizing or any of the calibrated hit areas. */
+.drop-pouch {
+  display: block;
+  position: absolute;
+  width: 76px;
+  aspect-ratio: 1;
+  height: auto;
+  top: -5px;
+  left: calc(100% + 10px);
+  pointer-events: none;
+}
+.drop-pouch[data-setting="table"] {
+  top: auto;
+  bottom: 0;
+  width: 118%;
+}
+.sweets-deck.is-empty .drop-pouch[data-setting="table"] {
+  bottom: -13px;
+}
+@media (min-width:981px) {
+  .cu .sweets-deck.is-empty .drop-pouch[data-setting="table"] { bottom: 0; }
+}
+/* Overscan leaves the cords, contact shadow and the Void's halo intact.
+   The unpadded wrapper is the footprint used by the delivery path. */
+.drop-pouch canvas {
+  position: absolute;
+  width: 156%;
+  height: 156%;
+  max-width: none;
+  left: -28%;
+  top: -28%;
+}
+.drop-pouch[data-in-transit] canvas { opacity: 0; }
+[data-dealing] .drop-pouch { opacity: var(--landed); }
+.drop-pouch[data-setting="grove"] {
+  z-index: -1;
+  image-rendering: pixelated;
+  filter: none;
+}
+.drop-pouch[data-setting="summit"] {
+  width: min(130%, 100% + 11px);
+  top: -3px;
+  left: -140%;
+  image-rendering: pixelated;
+  filter: none;
+}
+.drop-pouch[data-setting="void"] {
+  filter: drop-shadow(0 0 6px #a179feac);
+  top: -8px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .drop-pouch[data-setting="void"] {
+    animation: pouch-float 5.2s ease-in-out -1.2s infinite;
+  }
+}
+@keyframes pouch-float {
+  0%,100% { translate: -2% -7%; }
+  50% { translate: 3% 7%; }
+}
+@media (min-width: 981px) {
+  .player-count-2 .drop-pouch[data-setting="table"] {
+    left: 112%;
+  }
+  .player-count-3 .drop-pouch[data-setting="table"] {
+    width: min(123%, 13cqh);
+    left: auto;
+    right: calc(100% + var(--compact-three-main-size) + 2 * clamp(10px,1cqw,22px));
+  }
+  .cu .drop-pouch[data-setting="table"] {
+    width: min(11.6cqw, 22cqh, 216px);
+    left: calc(100% + min(2cqw, 40px));
+  }
+}
+@media (min-width: 861px) {
+  .drop-pouch[data-setting="void"] {
+    width: clamp(52px, min(6.7cqw, 14cqh), 150px);
+  }
+}
+@media (max-width: 860px) and (height > 540px), (max-width: 639px) {
+  .drop-pouch[data-setting="summit"] {
+    left: 160%;
+    width: max(49px, 148%);
+    top: auto;
+    bottom: -13px;
+  }
+}
+@media (min-width:981px) and (max-height:620px) {
+  .player-count-2 .ct .drop-pouch[data-setting="table"] {
+    top: auto;
+    bottom: calc(100% + var(--compact-two-board-size) + 18px);
+    width: 64px;
+    left: 0;
+  }
+  .cu .drop-pouch[data-setting="table"] { top: 12%; bottom: auto; translate: 0 -50%; }
+}
+@media (min-width:861px) and (max-height:580px) {
+  .drop-pouch[data-setting="void"] { top: -22px; width: 46px; }
+}
+
+/* At four or more seats, keep the first-exchange reward clear of the
+   pouch beside the deck. */
+@media (min-width: 981px) and (max-height: 900px) {
+  .c1u:has(.cu > .sweets-deck .drop-pouch) > .achievement-toast {
+    top: 6px;
+    bottom: auto;
+    right: 50%;
+    translate: 50% 0;
+    padding-block: 6px;
+    grid-template-columns: 54px minmax(0,1fr);
+  }
+  .c1u:has(.cu > .sweets-deck .drop-pouch) > .achievement-toast .achievement-toast__piece {
+    width: 54px;
+    height: 54px;
+  }
+}
+
+.drop-handoff {
+  position: fixed;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  z-index: 71;
+  pointer-events: none;
+}
+body:has(.cottage-app:is([data-jukebox],[data-void-entry],[data-crown-entry])) > .drop-handoff { visibility: hidden; }
+img[data-drop-flying] { opacity: 0 !important; }
+
+.drop-hand {
+  position: absolute;
+  z-index: 9;
+  right: 0;
+  bottom: 0;
+  display: flex;
+  justify-content: flex-end;
+  width: 17%;
+  pointer-events: none;
+}
+.drop-hand img {
+  width: 71%;
+  flex: none;
+  filter: drop-shadow(0 2px 2px #4a162680);
+}
+.drop-hand img + img { margin-left: -21%; }

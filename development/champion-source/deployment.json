@@ -1,0 +1,85 @@
+{
+  "candidateId": "programmed-baseline-v1@0121949dc0",
+  "experiment": 1045,
+  "rating": 1659.6605187139216,
+  "sourceCommit": "0121949dc012",
+  "gameDirectory": "../web/src/game",
+  "files": [
+    {
+      "name": "policy/fixed/public-game.ts",
+      "sha256": "510dc0d6668ae9fb093f473212fd9f0bd969f553f176ecc43cd6995e59efcd90"
+    },
+    {
+      "name": "policy/src/candidate/public-progress.ts",
+      "sha256": "4de37346ed00ac67c1bc7acca1beb4c86efbea15d851cddedfd3c97667fbffe8"
+    },
+    {
+      "name": "policy/src/candidate/resource-capacity.ts",
+      "sha256": "6f22d3580adc4e5c9ca1db56e11cfee9bc983bd15e3439722932c14f75e78989"
+    },
+    {
+      "name": "policy/src/candidate/search-world-clone.ts",
+      "sha256": "3ee632b924d08201f1e483bedcb21a57be4ba21bd6d6bc0cb4e58891c909167a"
+    },
+    {
+      "name": "policy/framework.json",
+      "sha256": "9e26121a18e66ad6aa4c290c44c3ccf06b3ee5454062105a688f1c288d752f9c"
+    },
+    {
+      "name": "policy/fixed/framework-config.ts",
+      "sha256": "b733b71e51de174468492fc9882bb15ca8459b368a12e8508d62f08973a92c4b"
+    },
+    {
+      "name": "policy/fixed/policy-runtime.ts",
+      "sha256": "86bc9f7829f9f4784c73b8f910d36bc71f49ef45802e4a5fddf67011cfa69ab4"
+    },
+    {
+      "name": "policy/fixed/planning.ts",
+      "sha256": "f36609e8707bdcc020f39deb512e05374de20e0ae791b20152db4c3b5e8c7c64"
+    },
+    {
+      "name": "policy/src/candidate/completed-turn-search.ts",
+      "sha256": "d084407720e1a474dc493ecbd0138bd2a9159e43079e696bbf4a7350b9926ab0"
+    },
+    {
+      "name": "policy/src/candidate/completed-party-search.ts",
+      "sha256": "c2d1ff080375bee08419b7dc56fa5eb71e39d72f3ac58a3f797804be27d754a7"
+    },
+    {
+      "name": "policy/src/candidate.ts",
+      "sha256": "43199665cce45d0fe96f36e7fa7a28727a4f53783f24d2f4072a8905704d9083"
+    },
+    {
+      "name": "policy/fixed/types.ts",
+      "sha256": "e900b2fc67491d7816c1d29c3f821206e99edaf815d88520e9d750fa481a50f8"
+    },
+    {
+      "name": "runtime/fixed/public-game.ts",
+      "sha256": "510dc0d6668ae9fb093f473212fd9f0bd969f553f176ecc43cd6995e59efcd90"
+    },
+    {
+      "name": "runtime/framework.json",
+      "sha256": "9e26121a18e66ad6aa4c290c44c3ccf06b3ee5454062105a688f1c288d752f9c"
+    },
+    {
+      "name": "runtime/fixed/framework-config.ts",
+      "sha256": "b733b71e51de174468492fc9882bb15ca8459b368a12e8508d62f08973a92c4b"
+    },
+    {
+      "name": "runtime/fixed/policy-runtime.ts",
+      "sha256": "86bc9f7829f9f4784c73b8f910d36bc71f49ef45802e4a5fddf67011cfa69ab4"
+    },
+    {
+      "name": "runtime/fixed/runtime-bridge.ts",
+      "sha256": "bab927617aa14d577b0b67967a12a0052a0b1d642097ac9d91896e49845876d9"
+    },
+    {
+      "name": "runtime/fixed/types.ts",
+      "sha256": "e900b2fc67491d7816c1d29c3f821206e99edaf815d88520e9d750fa481a50f8"
+    },
+    {
+      "name": "candidate.ts",
+      "sha256": "2ba91f8b98c2e27bf231bff6426f096f05aef0fa4aaf2c2b815da3c8e6718a25"
+    }
+  ]
+}

@@ -1,0 +1,44 @@
+{
+  "version": 5,
+  "planning": {
+    "maximumTransitionsPerDecision": 256,
+    "maximumMemoryBytes": 262144
+  },
+  "atlas": {
+    "samplesPerAction": 12,
+    "maximumContinuationDecisions": 3000,
+    "reservoirPerCell": 48,
+    "continuationPolicies": 3
+  },
+  "league": {
+    "population": 48,
+    "generations": 3,
+    "gamesPerOpponent": 80,
+    "maximumMembers": 12,
+    "explorationWeight": 0.2
+  },
+  "strategies": {
+    "minimumOpportunities": 40,
+    "maximumMeanDecisionMs": 5,
+    "maximumRatingLoss": 40,
+    "binsPerAxis": 3
+  },
+  "generalization": {
+    "games": 1200,
+    "minimumFixturesPerFamily": 2,
+    "minimumPairedScoreDifference": -0.05,
+    "confidenceLevel": 0.95,
+    "maximumDecisionP99Ms": 30,
+    "minimumFirstPlaceDifference": -0.05
+  },
+  "branches": {
+    "maximumExperiments": 12,
+    "maximumGames": 12000,
+    "diagnosticGames": 400
+  },
+  "allocation": {
+    "structuralComputeShare": 0.3,
+    "historyWindow": 80,
+    "minimumEstimatedMinutes": 1
+  }
+}

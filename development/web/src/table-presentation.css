@@ -1,0 +1,332 @@
+/* Match layout uses the space left by the actual header and turn controls.
+   Short windows can scroll instead of cropping the bottom of the table. */
+body:has(.adaptive-table) {
+  overflow-y: auto;
+}
+
+.c1u:has(.adaptive-table) {
+  width: 100%;
+  height: auto;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  padding-bottom: 0;
+}
+
+.c1u:has(.adaptive-table) .c1n {
+  height: auto;
+  min-height: min-content;
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+}
+
+.c1l:has(.adaptive-table) {
+  position: relative;
+  flex: 1;
+  height: auto;
+  min-height: min-content;
+  grid-template-columns: minmax(0, 1fr);
+  grid-template-rows: auto auto minmax(490px, 1fr);
+}
+
+.c1l:has(.adaptive-table) :is(.cb, .cs),
+.c1u:has(.adaptive-table) .c21 {
+  flex-wrap: wrap;
+}
+
+.c1l:has(.adaptive-table) .recent-activity {
+  position: absolute;
+  left: 0;
+  width: min(290px, 13%);
+  max-height: 150px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+
+.c1l:has(.adaptive-table) .recent-activity::-webkit-scrollbar {
+  display: none;
+}
+
+.c1l:has(.player-count-2) .recent-activity {
+  width: min(210px, 19%);
+  max-height: 88px;
+}
+
+.c1l:has(.player-count-3) .recent-activity {
+  width: min(290px, 30%);
+  max-height: 112px;
+}
+
+.cp.adaptive-table {
+  --active-seat-scale: 1.06;
+  --self-sweets-scale: 1.5;
+}
+
+.cp.adaptive-table .completed-sweets-self {
+  --sweets-row-scale: var(--self-sweets-scale);
+}
+
+.cp.adaptive-table .adaptive-opponent-position .cm.is-current-board {
+  transform: scale(var(--active-seat-scale));
+}
+
+/* At four seats the Classic hand shares the turn prompt, leaving the
+   area under the active kitchen available for completed sweets. */
+.cb .classic-current-ingredient {
+  position: static;
+  transform: none;
+  animation: none;
+  min-height: 0;
+  padding: 1px 8px 1px 3px;
+}
+
+.cb .classic-current-ingredient img {
+  width: 24px;
+  height: 24px;
+  flex-basis: 24px;
+}
+
+.cp.adaptive-table .ct .c1c {
+  container-type: inline-size;
+}
+
+.cp.adaptive-table .c14 {
+  width: clamp(15px, 7cqw, 36px);
+  height: clamp(15px, 7cqw, 36px);
+}
+
+.cp.adaptive-table .market-token-demand b {
+  width: clamp(12px, 4.25cqw, 22px);
+  height: clamp(12px, 4.25cqw, 22px);
+  font-size: clamp(8px, 2.6cqw, 12px);
+}
+
+@media (min-width: 981px) {
+  :root .cp.adaptive-table:not(.player-count-2, .player-count-3) {
+    /* Reserve the row before the first card is served so the arc fitter
+       always measures the raised board, nameplate and turn controls. */
+    --served-row-height: min(3.2cqw, 6.5cqh, 60px);
+    --pov-row-space: calc(var(--served-row-height) * var(--self-sweets-scale) + 6px);
+    --pov-board-size: min(25.09cqw, 53cqh, calc(65cqh - 100px - var(--pov-row-space)));
+    --ingredient-board-size: min(21.20875cqw, 45cqh);
+    --opponent-fan-size: var(--arc-opponent-size);
+    /* Use the turn glow without taking space from every other seat. */
+    --active-seat-scale: 1;
+  }
+
+  /* Change the pose and the rotation together on resize. */
+  .cp.adaptive-table:not(.player-count-2, .player-count-3) :is(.ct, .cu, .adaptive-opponent-position) {
+    transition-property: filter;
+  }
+
+  .cp.adaptive-table:not(.player-count-2, .player-count-3) .cu {
+    top: calc(100cqh - var(--pov-board-size) - var(--pov-row-space) - 6px);
+  }
+
+  .cp.adaptive-table:not(.player-count-2, .player-count-3) .adaptive-opponent-position .cd {
+    --player-avatar-size: clamp(22px, 1.65vw, 36px);
+    gap: clamp(4px, 0.4vw, 9px);
+  }
+
+  .cp.adaptive-table:not(.player-count-2, .player-count-3) .completed-sweets-row {
+    left: 50%;
+    top: calc(100% + var(--arc-row-gap, 6px));
+    bottom: auto;
+    width: 100%;
+    height: calc(var(--arc-row-height, var(--served-row-height)) * var(--sweets-row-scale, 1));
+    transform: translateX(-50%);
+  }
+
+  .cp.adaptive-table[data-fitted-arc] .adaptive-opponent-position .completed-sweets-row {
+    width: var(--arc-row-width);
+  }
+
+  .cp.adaptive-table[data-fitted-arc] .sweet-sequence-row {
+    align-items: flex-start;
+  }
+
+  /* Keep heart seams together on the smaller opponent boards. */
+  .cp.adaptive-table[data-fitted-arc] .adaptive-opponent-position .sweet-sequence-row .sweet-sequence-card {
+    height: min(100%, 98cqw / var(--sweet-count));
+    flex: none;
+  }
+
+  /* Align the card back with the recipe centers. The count below it
+     stays in the measured bounds without shifting the stack. */
+  .cp.adaptive-table:not(.player-count-2, .player-count-3) .cu > .sweets-deck {
+    --deck-size: min(10.5cqw, 20cqh, 260px);
+    left: calc(100% + min(12cqw, 220px));
+    top: calc(var(--recipe-center) - var(--deck-size) / 2);
+    width: var(--deck-size);
+    transform: translateX(-50%);
+    grid-template-rows: auto 1em;
+    gap: 10px;
+    font-size: clamp(13px, 1cqw, 23px);
+  }
+
+  .cp.adaptive-table:not(.player-count-2, .player-count-3) .cu .sweets-deck__stack {
+    width: 100%;
+  }
+
+  .cp.adaptive-table:not(.player-count-2, .player-count-3) .cu .sweets-deck__count {
+    font-size: inherit;
+  }
+
+  /* Before measuring, or if no curve fits, use equal cells below the
+     controls. No per-resolution presets or unbounded board widths. */
+  .cp.adaptive-table:not(.player-count-2, .player-count-3, [data-fitted-arc]) .adaptive-opponent-track {
+    position: absolute;
+    inset: 54px 0 auto;
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    justify-items: center;
+  }
+
+  :root .cp.adaptive-table:not(.player-count-2, .player-count-3, [data-fitted-arc]) .adaptive-opponent-position {
+    position: relative;
+    inset: auto;
+    width: min(90%, calc(40cqh - 110px), calc(28cqh - 34px));
+    margin: 0;
+    transform: none;
+  }
+
+  .cp.adaptive-table:not([data-fitted-arc]) .opponent-fan-debug-guide {
+    display: none;
+  }
+}
+
+@media (width < 981px) {
+  .c1l:has(.adaptive-table) {
+    grid-template-rows: auto auto auto auto;
+  }
+
+  .c1l:has(.adaptive-table) .recent-activity {
+    position: static;
+    order: 1;
+    width: 100%;
+    max-height: none;
+    margin-bottom: 12px;
+  }
+
+  .c1u:has(.adaptive-table) :is(.c21, .cs, .co, .c19, .cb) {
+    gap: 6px;
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
+
+  /* Let intrinsic grid rows carry every board, its name and served cards.
+     Size containment here would collapse a content-sized grid to zero. */
+  :root .cp.adaptive-table {
+    --active-seat-scale: 1;
+    display: grid;
+    height: auto;
+    container-type: normal;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 290px), 1fr));
+    grid-template-rows: auto;
+    padding: 54px 0 0;
+    gap: 54px 20px;
+  }
+
+  :root .cp.adaptive-table :is(.ct, .cu, .adaptive-opponent-position) {
+    position: relative;
+    inset: auto;
+    grid-area: auto;
+    width: min(100%, 440px);
+    height: auto;
+    min-width: 0;
+    transform: none;
+    margin: 0;
+  }
+
+  .cp.adaptive-table .opponent-fan-debug-guide {
+    display: none;
+  }
+
+  .cp.adaptive-table .cm {
+    padding: 0;
+  }
+
+  :root .cp.adaptive-table :is(.ct, .cu, .adaptive-opponent-position):has(.sweets-deck, .completed-sweets-row) {
+    margin-bottom: 82px;
+  }
+
+  :root .cp.adaptive-table .cu:has(.completed-sweets-self) {
+    --self-row-space: calc(min(14vw, 60px) * var(--self-sweets-scale) + 16px);
+    margin-bottom: var(--self-row-space);
+  }
+
+  :root .cp.adaptive-table .cu:has(.sweets-deck):has(.completed-sweets-self) {
+    margin-bottom: calc(var(--self-row-space) + 82px);
+  }
+
+  .cp.adaptive-table :is(.ct, .cu) > .sweets-deck {
+    left: 50%;
+    top: calc(100% + 8px);
+    width: 62px;
+    transform: translateX(-50%);
+  }
+
+  .cp.adaptive-table .cm .completed-sweets-row {
+    --opponent-row-card-size: min(14vw, 60px);
+    height: calc(var(--opponent-row-card-size) * var(--sweets-row-scale, 1));
+    top: calc(100% + 6px);
+  }
+
+  .cp.adaptive-table .cu:has(.completed-sweets-self) > .sweets-deck {
+    top: calc(100% + var(--self-row-space));
+  }
+}
+
+.recipe-swap-control svg { stroke-width: 1.7; }
+
+:root .soul-melter-ex-flames.soul-fire {
+  position: absolute;
+  z-index: 0;
+  pointer-events: none;
+  left: -37%;
+  top: -37%;
+  width: 174%;
+  height: 174%;
+  overflow: visible;
+}
+
+:root .soul-fire.flame-style-mythic {
+  --soul-fire-shadow: #7726b4;
+  --soul-fire-body: #06030b;
+  --soul-fire-light: #178c46;
+  --soul-fire-core: #91ff63;
+}
+:root[data-theme="night"] .soul-fire.flame-style-mythic {
+  --soul-fire-shadow: #a454ef;
+  --soul-fire-body: #030108;
+  --soul-fire-light: #1aa355;
+  --soul-fire-core: #a2ff74;
+}
+:root .soul-fire.flame-style-rose {
+  --soul-fire-shadow: #ac0347;
+  --soul-fire-body: #f50961;
+  --soul-fire-light: #ff7077;
+  --soul-fire-core: #ffdf7d;
+}
+:root[data-theme="night"] .soul-fire.flame-style-rose {
+  --soul-fire-shadow: #d50b4e;
+  --soul-fire-body: #ff176c;
+  --soul-fire-light: #ff7a84;
+  --soul-fire-core: #ffe08d;
+}
+:root .soul-fire.flame-style-azure {
+  --soul-fire-shadow: #1331b7;
+  --soul-fire-body: #006bff;
+  --soul-fire-light: #13deff;
+  --soul-fire-core: #aefff3;
+}
+:root[data-theme="night"] .soul-fire.flame-style-azure {
+  --soul-fire-shadow: #143fe9;
+  --soul-fire-body: #1387ff;
+  --soul-fire-light: #36eaff;
+  --soul-fire-core: #bafff6;
+}

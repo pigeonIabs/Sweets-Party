@@ -1,0 +1,43 @@
+/* Give every mode the same space in both the row and the phone layout. */
+.table-menu {
+  position: fixed;
+  inset: auto 0 max(4.7dvh, 16px);
+  display: grid;
+  justify-content: center;
+  pointer-events: none;
+  transition: opacity .28s, translate .35s cubic-bezier(.3,.8,.3,1.16);
+}
+.table-menu nav {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  grid-auto-rows: 1fr;
+  place-items: stretch;
+  gap: clamp(10px,1.35vw,42px);
+  font-size: clamp(15px,min(1.93vw,3.3dvh),34px);
+}
+.table-menu .room-ticket {
+  padding: .55em .85em;
+  gap: .55em;
+  pointer-events: auto;
+  font-size: inherit;
+  /* Paint one continuous face so the hover zoom can't reveal seams between border-image slices. */
+  border-image: none;
+  border-color: transparent;
+  background: var(--depth) var(--paper-image) center / 104% 102% no-repeat border-box;
+}
+.table-menu .berry-ticket { background-image: var(--berry-image); }
+.table-menu :is(img,span) { height: 2.04em; width: 2.04em; object-fit: contain; filter: drop-shadow(0 .065em .03em #7b3f4544); }
+.table-menu span { width: 2.88em; display: flex; align-items: center; }
+.table-menu span img { width: 1.74em; max-width: none; }
+.table-menu span img+img { margin-left: -.63em; }
+.table-menu button .charm-play { width: .76em; }
+:root [data-ready="false"] .table-menu { opacity: 0; translate: 0 24px; visibility: hidden; }
+@media (max-width: 740px) {
+  .table-menu nav { gap: 1.25vw; font-size: clamp(11px,2.07vw,16px); }
+  .table-menu .room-ticket { padding: .65em; }
+}
+@media (max-aspect-ratio: 1/1) {
+  .table-menu nav { grid-template-columns: auto; gap: 11px; font-size: clamp(16px,2.55dvh,24px); }
+  .table-menu .room-ticket { width: min(75vw, 330px); padding: .4em; }
+  .table-menu img, .table-menu span { height: 1.7em; }
+}

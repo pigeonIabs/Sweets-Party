@@ -1,0 +1,1311 @@
+/* Objective-specific presentation lives last in the cascade. */
+.c1w::before,
+.c1b::after {
+  content: none;
+  display: none;
+}
+
+body::before {
+  background:
+    radial-gradient(ellipse 64% 58% at 50% 43%, var(--ambient-center), transparent 72%),
+    radial-gradient(ellipse 92% 86% at 50% 44%, transparent 48%, var(--ambient-edge) 100%),
+    linear-gradient(180deg, var(--ambient-top), transparent 36%);
+  background-size: cover;
+  opacity: 1;
+  mix-blend-mode: normal;
+}
+
+body::after {
+  content: none;
+  display: none;
+}
+
+.c1u {
+  position: relative;
+  width: 100vw;
+  max-width: none;
+  margin: 0;
+  padding-inline: clamp(12px, 1.2vw, 28px);
+  isolation: isolate;
+}
+
+/* The tabletop expands through both available dimensions. */
+.cp {
+  --stage-center: 50%;
+  --stage-gap: clamp(16px, 1.8vw, 42px);
+  --opponent-cluster-gap: clamp(10px, 0.9vw, 20px);
+}
+
+.cp.is-local-turn {
+  --main-size: min(760px, calc(100vh - 205px), 33vw);
+  --self-size: min(700px, max(132px, calc(100vh - 240px)), 30vw);
+  --opponent-size: min(440px, max(110px, calc(100vh - 380px)), 20vw);
+  --satellite-size: min(210px, calc(50vh - 195px), 9vw);
+}
+
+.cp.is-opponent-turn {
+  --main-size: min(560px, calc(100vh - 350px), 24vw);
+  --self-size: min(700px, max(132px, calc(100vh - 240px)), 30vw);
+  --opponent-size: min(480px, max(150px, calc(100vh - 320px)), 22vw);
+  --satellite-size: min(220px, calc(50vh - 175px), 10vw);
+}
+
+.cp.player-count-2 {
+  --stage-center: 53.5%;
+}
+
+.cp.player-count-2.is-local-turn {
+  --opponent-size: min(560px, max(110px, calc(100vh - 310px)), 26vw);
+}
+
+.cp.player-count-2.is-opponent-turn {
+  --opponent-size: min(590px, max(150px, calc(100vh - 280px)), 27vw);
+}
+
+.ct {
+  left: calc(var(--stage-center) - var(--self-size) / 2 - var(--stage-gap) - var(--main-size));
+}
+
+.cu {
+  left: var(--stage-center);
+}
+
+.c15 {
+  left: calc(var(--stage-center) + var(--self-size) / 2 + var(--stage-gap));
+}
+
+@media (max-aspect-ratio: 4 / 3) {
+  .cp,
+  .cp.player-count-2 {
+    --stage-center: 50%;
+  }
+}
+
+.landing-party-widget {
+  position: relative;
+  z-index: 3;
+  width: min(430px, 100%);
+  height: min(760px, calc(100dvh - 94px));
+  min-height: 0;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  align-self: center;
+  justify-self: center;
+}
+
+.landing-party-widget .c18 {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+}
+
+.landing-cafe-tree {
+  position: relative;
+  z-index: 1;
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 0;
+  margin: -1px 0 0;
+  object-fit: contain;
+  object-position: center top;
+  filter: drop-shadow(0 22px 18px rgba(44, 21, 10, 0.22));
+  pointer-events: none;
+  user-select: none;
+}
+
+.c1b {
+  height: calc(100dvh - 86px);
+  min-height: 0;
+  margin-top: 0;
+  overflow: hidden;
+}
+
+.c1w {
+  min-height: 0;
+  height: 100%;
+}
+
+.c1u:has(.c1n) {
+  overflow: visible;
+}
+
+.sweets-deck {
+  right: auto;
+  left: calc(-1 * clamp(76px, 7vw, 102px));
+  top: 34%;
+  width: clamp(58px, 6vw, 82px);
+}
+
+.c1q[data-requirement-count="2"] {
+  transform: none;
+}
+
+.c1q[data-requirement-count="2"] > .c3:nth-child(2) {
+  left: -4.2%;
+}
+
+.cd {
+  --player-avatar-size: clamp(27px, 2.5vw, 36px);
+  container-type: inline-size;
+  width: 97%;
+  gap: 9px;
+  max-width: none;
+}
+
+.board-role-satellite .cd {
+  --player-avatar-size: clamp(18px, 1.55vw, 24px);
+}
+
+.cd > span:first-child,
+.cd > span.player-profile-badge:first-child {
+  width: var(--player-avatar-size);
+  height: var(--player-avatar-size);
+  flex: 0 0 var(--player-avatar-size);
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+  box-shadow: none;
+}
+
+.cd > span:first-child img,
+.cd > span.player-profile-badge:first-child img[data-avatar-kind] {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.cd > span:first-child img[data-avatar-kind="custom"],
+.cd > span.player-profile-badge:first-child img[data-avatar-kind="custom"],
+img[data-avatar-kind="custom"] {
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.cd > span:first-child:has(> img[data-avatar-kind="preset"]),
+.cd > span.player-profile-badge:first-child:has(> img[data-avatar-kind="preset"]) {
+  overflow: visible;
+}
+
+.player-board-identity {
+  min-width: 0;
+  flex: 1 1 0;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  grid-auto-flow: column;
+  grid-auto-columns: max-content;
+  align-items: center;
+  gap: clamp(4px, 2cqw, 12px);
+  line-height: 1;
+}
+
+.player-board-identity > .player-board-name {
+  width: 100%;
+  min-width: 0;
+  display: block;
+  color: var(--ink);
+  font-size: clamp(0.75rem, 6cqw, 1.5rem);
+  line-height: 1.2;
+  white-space: nowrap;
+}
+
+.player-board-identity > .player-board-name > span {
+  display: block;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.player-board-score {
+  display: inline-flex;
+  align-items: baseline;
+  white-space: nowrap;
+  gap: clamp(2px, 1cqw, 5px);
+  color: #fff619;
+  font-size: clamp(0.625rem, 5cqw, 1.25rem);
+  font-weight: 900;
+  text-shadow: 0 1px 1px var(--paper);
+}
+
+.player-board-score > .score-star {
+  align-self: center;
+  flex: none;
+  width: 0.96em;
+  height: 0.96em;
+  /* Expand only the transparent canvas around the 128px drawing. */
+  transform: scale(1.40625);
+  filter: drop-shadow(0 0.04em 0.045em #160d1870);
+  background: url("./score-star.webp") center / contain no-repeat;
+}
+
+.cd .player-board-score > :is(.cheat-score-readout, .cheat-score-button, .cheat-score-input, small) {
+  color: #fff619 !important;
+}
+
+.player-board-score small {
+  font-size: 0.78em;
+  font-weight: 900;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.cd .cheat-score-readout,
+.cd .cheat-score-button,
+.cd .cheat-score-input {
+  display: inline;
+  min-width: 0;
+  min-height: 0;
+  width: auto;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: inherit;
+  background: transparent;
+  box-shadow: none;
+  font: inherit;
+  line-height: inherit;
+  text-shadow: inherit;
+}
+
+.cd .cheat-score-button {
+  border-bottom: 1px dashed currentColor;
+  cursor: text;
+}
+
+.cd .cheat-score-input {
+  width: 2.5em;
+  border-bottom: 1px solid currentColor;
+  text-align: left;
+}
+
+
+.c14 {
+  overflow: hidden;
+  border: 0;
+  border-radius: 50%;
+  background: transparent;
+}
+
+.c14 img:not(.score-lap-crown) {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  object-fit: contain;
+}
+
+.c14 img[data-avatar-kind="custom"] {
+  object-fit: cover;
+}
+
+.opponent-carousel-controls {
+  width: var(--opponent-size);
+  justify-content: space-between;
+  gap: 0;
+  padding-inline: 4px;
+  pointer-events: none;
+}
+
+.opponent-carousel-controls button {
+  pointer-events: auto;
+}
+
+.opponent-carousel-controls button:disabled {
+  opacity: 0.58;
+}
+
+.opponent-roster,
+.opponent-carousel-controls > span {
+  display: none;
+}
+
+.opponent-carousel-track[class*="is-spinning-"] {
+  pointer-events: none;
+}
+
+.opponent-carousel-track.is-spinning-forward .opponent-position-0 {
+  animation: opponent-forward-zero 680ms cubic-bezier(.45, 0, .22, 1) both;
+}
+
+.opponent-carousel-track.is-spinning-forward .opponent-position-1 {
+  animation: opponent-forward-one 680ms cubic-bezier(.45, 0, .22, 1) both;
+}
+
+.opponent-carousel-track.is-spinning-forward .opponent-position-2 {
+  animation: opponent-forward-two 680ms cubic-bezier(.45, 0, .22, 1) both;
+}
+
+.opponent-carousel-track.is-spinning-backward .opponent-position-0 {
+  animation: opponent-backward-zero 680ms cubic-bezier(.45, 0, .22, 1) both;
+}
+
+.opponent-carousel-track.is-spinning-backward .opponent-position-1 {
+  animation: opponent-backward-one 680ms cubic-bezier(.45, 0, .22, 1) both;
+}
+
+.opponent-carousel-track.is-spinning-backward .opponent-position-2 {
+  animation: opponent-backward-two 680ms cubic-bezier(.45, 0, .22, 1) both;
+}
+
+.opponent-count-2 .opponent-carousel-track.is-spinning-forward .opponent-position-0,
+.opponent-count-2 .opponent-carousel-track.is-spinning-backward .opponent-position-0 {
+  animation-name: opponent-pair-zero;
+}
+
+.opponent-count-2 .opponent-carousel-track.is-spinning-forward .opponent-position-1,
+.opponent-count-2 .opponent-carousel-track.is-spinning-backward .opponent-position-1 {
+  animation-name: opponent-pair-one;
+}
+
+@keyframes opponent-forward-zero {
+  0% { top: 50%; width: var(--opponent-size); height: var(--opponent-size); opacity: 1; transform: translate3d(0, -50%, 0) rotate(0deg); }
+  48% { top: 112%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.86; transform: translate3d(calc(var(--opponent-size) / 2), -100%, 0) rotate(-8deg); }
+  100% { top: 100%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.9; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), -100%, 0) rotate(-5deg); }
+}
+
+@keyframes opponent-forward-one {
+  0% { top: 0; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.94; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), 0, 0) rotate(5deg); }
+  48% { top: -12%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.9; transform: translate3d(calc(var(--opponent-size) / 2), 0, 0) rotate(8deg); }
+  100% { top: 50%; width: var(--opponent-size); height: var(--opponent-size); opacity: 1; transform: translate3d(0, -50%, 0) rotate(0deg); }
+}
+
+@keyframes opponent-forward-two {
+  0% { top: 100%; opacity: 0.9; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), -100%, 0) rotate(-5deg); }
+  50% { top: 50%; opacity: 0.84; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap) + 12%), -50%, 0) rotate(0deg); }
+  100% { top: 0; opacity: 0.94; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), 0, 0) rotate(5deg); }
+}
+
+@keyframes opponent-backward-zero {
+  0% { top: 50%; width: var(--opponent-size); height: var(--opponent-size); opacity: 1; transform: translate3d(0, -50%, 0) rotate(0deg); }
+  48% { top: -12%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.86; transform: translate3d(calc(var(--opponent-size) / 2), 0, 0) rotate(8deg); }
+  100% { top: 0; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.94; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), 0, 0) rotate(5deg); }
+}
+
+@keyframes opponent-backward-one {
+  0% { top: 0; opacity: 0.94; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), 0, 0) rotate(5deg); }
+  50% { top: 50%; opacity: 0.84; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap) + 12%), -50%, 0) rotate(0deg); }
+  100% { top: 100%; opacity: 0.9; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), -100%, 0) rotate(-5deg); }
+}
+
+@keyframes opponent-backward-two {
+  0% { top: 100%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.9; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), -100%, 0) rotate(-5deg); }
+  48% { top: 112%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.9; transform: translate3d(calc(var(--opponent-size) / 2), -100%, 0) rotate(-8deg); }
+  100% { top: 50%; width: var(--opponent-size); height: var(--opponent-size); opacity: 1; transform: translate3d(0, -50%, 0) rotate(0deg); }
+}
+
+@keyframes opponent-pair-zero {
+  0% { top: 50%; width: var(--opponent-size); height: var(--opponent-size); opacity: 1; transform: translate3d(0, -50%, 0) rotate(0deg); }
+  50% { top: 105%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.86; transform: translate3d(calc(var(--opponent-size) / 2), -100%, 0) rotate(-7deg); }
+  100% { top: 50%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.94; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), -50%, 0) rotate(4deg); }
+}
+
+@keyframes opponent-pair-one {
+  0% { top: 50%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.94; transform: translate3d(calc(var(--opponent-size) + var(--opponent-cluster-gap)), -50%, 0) rotate(4deg); }
+  50% { top: -5%; width: var(--satellite-size); height: var(--satellite-size); opacity: 0.88; transform: translate3d(calc(var(--opponent-size) / 2), 0, 0) rotate(7deg); }
+  100% { top: 50%; width: var(--opponent-size); height: var(--opponent-size); opacity: 1; transform: translate3d(0, -50%, 0) rotate(0deg); }
+}
+
+@media (max-width: 2200px) {
+  .sweets-deck {
+    left: 1%;
+    top: 101%;
+    width: clamp(54px, 5.5vw, 74px);
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .opponent-carousel-track[class*="is-spinning-"] .opponent-board-position {
+    animation: none !important;
+  }
+}
+
+/* Keep every player identity completely above its board edge. */
+.cd {
+  top: 0;
+  transform: translateY(calc(-100% - 6px));
+}
+
+/* SVG geometry keeps both carousel arrows optically centered. */
+.opponent-carousel-controls button svg {
+  display: block;
+  width: 58%;
+  height: 58%;
+  margin: auto;
+  overflow: visible;
+  fill: none;
+  stroke: currentColor;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  stroke-width: 3.25;
+}
+
+/* The printed Universal Drop is the conversion control. */
+.conversion-collect {
+  position: absolute;
+  z-index: 3;
+  padding: 0;
+  border: 0;
+  border-radius: 0;
+  color: transparent;
+  background: transparent;
+  box-shadow: none;
+}
+
+.conversion-collect:disabled {
+  cursor: default;
+}
+
+.conversion-collect.is-ready {
+  z-index: 5;
+  cursor: pointer;
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--custard) 70%, var(--ink));
+}
+
+.conversion-collect.is-ready:hover,
+.conversion-collect.is-ready:active {
+  transform: none;
+  background: color-mix(in srgb, var(--surface) 12%, transparent);
+}
+
+.conversion-collect:focus-visible {
+  outline: max(2px, 0.3cqw) solid rgba(49, 145, 90, 0.82);
+  outline-offset: max(2px, 0.25cqw);
+}
+
+@keyframes udrop-ready {
+  0%, 100% {
+    box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.6), 0 0 5px rgba(111, 191, 163, 0.5);
+  }
+  50% {
+    box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.86), 0 0 11px rgba(111, 191, 163, 0.92);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .conversion-collect.is-ready {
+    animation: none !important;
+  }
+}
+
+/* The viewpoint kitchen stays at one stable scale. Rival kitchens alone receive
+   the active-turn enlargement. Height caps keep every square board on-screen. */
+@media (min-width: 981px) {
+  .cp.adaptive-table.player-count-5 {
+    --extended-rival-size: min(19cqw, 38cqh);
+  }
+
+  .cp.adaptive-table.player-count-6 {
+    --extended-rival-size: min(16.5cqw, 34cqh);
+  }
+
+  .cp.adaptive-table.player-count-7 {
+    --extended-rival-size: min(14cqw, 31cqh);
+  }
+
+  .cp.adaptive-table.player-count-8 {
+    --extended-rival-size: min(12.25cqw, 29cqh);
+  }
+
+  .cp.adaptive-table:is(.player-count-5, .player-count-6, .player-count-7, .player-count-8) .adaptive-opponent-position .cd {
+    --player-avatar-size: min(13.5%, 36px);
+  }
+
+  .cp.adaptive-table.player-count-4 {
+    --cooking-board-size: min(20.13cqw, max(132px, var(--main-size)));
+  }
+
+  .cp.adaptive-table.player-count-4 .ct {
+    top: calc(99cqh - var(--cooking-board-size));
+    width: var(--cooking-board-size);
+  }
+
+  .cp.adaptive-table.player-count-4 .adaptive-opponent-0 {
+    width: min(20.93%, var(--opponent-size));
+  }
+
+  .cp.adaptive-table.player-count-4 .adaptive-opponent-1 {
+    width: min(17.57%, var(--opponent-size));
+  }
+
+  .cp.adaptive-table.player-count-4 .adaptive-opponent-2 {
+    width: min(21.29%, var(--opponent-size));
+  }
+
+  .cp.adaptive-table.player-count-3 .ct {
+    top: 0;
+    width: min(
+      19cqw,
+      max(132px, var(--main-size)),
+      calc(100cqh - var(--pov-board-size) - 56px)
+    );
+  }
+
+  .cp.adaptive-table.player-count-3 .adaptive-opponent-position {
+    width: min(22%, var(--opponent-size));
+  }
+
+  .cp.adaptive-table.player-count-2 .ct {
+    width: min(29%, max(132px, var(--main-size)));
+  }
+
+  .cp.adaptive-table.player-count-2 .cu {
+    width: min(29cqw, 72cqh);
+  }
+
+  .cp.adaptive-table.player-count-2 .adaptive-opponent-position {
+    width: min(29%, var(--opponent-size));
+  }
+
+  /* Every fan layout shares one invariant viewpoint area. Moving this
+     container carries the identity, board, cards, tokens, deck, and served
+     sweets together without player-count-specific resizing. */
+  .cp.adaptive-table:is(
+    .player-count-2,
+    .player-count-3,
+    .player-count-4,
+    .player-count-5,
+    .player-count-6,
+    .player-count-7,
+    .player-count-8
+  ) {
+    --pov-board-size: min(25.09cqw, calc(100cqh - 12px));
+    --ingredient-board-size: min(23.5cqw, calc(100cqh - 12px));
+  }
+
+  .cp.adaptive-table:is(
+    .player-count-3,
+    .player-count-4,
+    .player-count-5,
+    .player-count-6,
+    .player-count-7,
+    .player-count-8
+  ) {
+    --ingredient-board-size: min(21.20875cqw, calc(90.25cqh - 10.83px));
+  }
+
+  .cp.adaptive-table:is(
+    .player-count-2,
+    .player-count-3,
+    .player-count-4,
+    .player-count-5,
+    .player-count-6,
+    .player-count-7,
+    .player-count-8
+  ) .cu {
+    left: calc(50cqw - var(--pov-board-size) / 2);
+    top: calc(100cqh - var(--pov-board-size) - 12px);
+    width: var(--pov-board-size);
+  }
+
+  .cp.adaptive-table:is(
+    .player-count-2,
+    .player-count-3,
+    .player-count-4,
+    .player-count-5,
+    .player-count-6,
+    .player-count-7,
+    .player-count-8
+  ) .ct {
+    left: 12.5cqw;
+    top: calc(100cqh - var(--ingredient-board-size) - 12px);
+    width: var(--ingredient-board-size);
+  }
+
+  .cp.adaptive-table:is(
+    .player-count-3,
+    .player-count-4,
+    .player-count-5,
+    .player-count-6,
+    .player-count-7,
+    .player-count-8
+  ) .ct {
+    left: calc(50cqw - var(--pov-board-size) / 2 - var(--ingredient-board-size) - 1.25cqw);
+  }
+
+  /* Preserve the original fan coordinates while reserving the complete
+     rotated rival board and a fully populated served-sweets row beneath it. */
+  .cp.adaptive-table.player-count-3 {
+    --rival-safe-bottom: calc(14cqh + min(22cqw, var(--opponent-size)) + 74px);
+  }
+
+  .cp.adaptive-table.player-count-4 {
+    --rival-safe-bottom: calc(4cqh + min(22.57cqw, var(--opponent-size)) + 84px);
+  }
+
+  .cp.adaptive-table.player-count-5 {
+    --rival-safe-bottom: calc(15cqh + min(21.28cqw, 42.56cqh) + 40px);
+  }
+
+  .cp.adaptive-table.player-count-6 {
+    --rival-safe-bottom: calc(22cqh + min(18.98cqw, 39.1cqh) + 40px);
+  }
+
+  .cp.adaptive-table.player-count-7 {
+    --rival-safe-bottom: calc(25cqh + min(16.24cqw, 35.96cqh) + 40px);
+  }
+
+  .cp.adaptive-table.player-count-8 {
+    --rival-safe-bottom: calc(27cqh + min(14.21cqw, 33.64cqh) + 40px);
+  }
+
+  .cp.adaptive-table:is(
+    .player-count-3,
+    .player-count-4,
+    .player-count-5,
+    .player-count-6,
+    .player-count-7,
+    .player-count-8
+  ) {
+    --lower-safe-size: max(96px, calc(100cqh - var(--rival-safe-bottom) - 12px));
+    --pov-board-size: min(25.09cqw, var(--lower-safe-size));
+  }
+
+  .cp.adaptive-table.player-count-4 {
+    --cooking-board-size: min(20.13cqw, var(--lower-safe-size));
+  }
+
+  .cp.adaptive-table:is(.player-count-5, .player-count-6, .player-count-7, .player-count-8) {
+    --four-main-size: min(19cqw, var(--lower-safe-size));
+  }
+
+  .cp.adaptive-table:is(
+    .player-count-3,
+    .player-count-4,
+    .player-count-5,
+    .player-count-6,
+    .player-count-7,
+    .player-count-8
+  ) .cu {
+    left: calc(50cqw - var(--pov-board-size) / 2);
+    top: calc(100cqh - var(--pov-board-size) - 12px);
+    width: var(--pov-board-size);
+  }
+}
+
+.cp.adaptive-table .cu .cm.is-current-board {
+  transform: scale(1);
+  filter: none;
+  animation: none;
+}
+
+.cp.adaptive-table .adaptive-opponent-position .cm.is-current-board {
+  z-index: 8;
+  transform: scale(1.12);
+  filter:
+    brightness(1.025)
+    saturate(1.04)
+    drop-shadow(0 0 10px rgba(255, 220, 121, 0.42))
+    drop-shadow(0 12px 16px rgba(72, 36, 34, 0.16));
+  animation: none;
+}
+
+:root[data-theme="night"] .cp.adaptive-table .adaptive-opponent-position .cm.is-current-board {
+  filter:
+    brightness(1.08)
+    saturate(1.07)
+    drop-shadow(0 0 11px rgba(255, 220, 121, 0.32))
+    drop-shadow(0 13px 17px rgba(0, 0, 0, 0.38));
+}
+
+/* Empty interface shells must let the board inspection target receive input. */
+.c21,
+.cs,
+.c1z {
+  pointer-events: none;
+}
+
+.c21 button,
+.c21 a,
+.c21 input,
+.c21 select,
+.c21 [role="button"],
+.cs button,
+.cs a,
+.cs input,
+.cs select,
+.cs [role="button"],
+.c1z button,
+.c1z a,
+.c1z input,
+.c1z select,
+.c1z [role="button"] {
+  pointer-events: auto;
+}
+
+.opening-draft-waiting {
+  position: fixed;
+  z-index: 241;
+  inset: clamp(84px, 10vh, 118px) 16px auto;
+  width: fit-content;
+  max-width: min(760px, calc(100vw - 32px));
+  display: flex;
+  align-items: baseline;
+  gap: 8px;
+  margin: 0 auto;
+  padding: 9px 13px 10px;
+  border: 1px solid color-mix(in srgb, var(--strawberry) 42%, var(--line));
+  border-bottom: 3px solid var(--strawberry);
+  border-radius: 4px;
+  color: var(--ink);
+  background: color-mix(in srgb, var(--surface) 96%, var(--strawberry) 4%);
+  box-shadow: 0 9px 24px color-mix(in srgb, var(--strawberry) 18%, transparent);
+  font-size: clamp(0.76rem, 1vw, 0.9rem);
+  line-height: 1.25;
+  pointer-events: none;
+}
+
+.opening-draft-waiting::before {
+  content: "";
+  width: 7px;
+  height: 7px;
+  flex: 0 0 7px;
+  align-self: center;
+  background: var(--strawberry);
+}
+
+.opening-draft-waiting strong {
+  color: var(--strawberry);
+  font-family: "Fredoka", "Nunito", sans-serif;
+  font-weight: 800;
+}
+
+.opening-draft-waiting span {
+  font-weight: 800;
+}
+
+:root[data-theme="night"] .opening-draft-waiting {
+  background: color-mix(in srgb, var(--surface) 92%, var(--strawberry) 8%);
+  box-shadow: 0 9px 26px rgba(0, 0, 0, 0.42);
+}
+
+/* Each board touches the same circular arc at its top-edge center.
+   The board's rotation is the tangent at that point. */
+@media (min-width: 981px) {
+  .cp.adaptive-table:is(
+    .player-count-3,
+    .player-count-4,
+    .player-count-5,
+    .player-count-6,
+    .player-count-7,
+    .player-count-8
+  ) {
+    --pov-board-size: min(25.09cqw, calc(100cqh - 12px));
+  }
+
+  .cp.adaptive-table.player-count-2 {
+    --opponent-fan-size: min(29cqw, 72cqh);
+  }
+
+  .cp.adaptive-table.player-count-3 {
+    --opponent-fan-size: min(22cqw, var(--opponent-size));
+  }
+
+  .cp.adaptive-table.player-count-4 {
+    --opponent-fan-size: min(20cqw, 41cqh, var(--opponent-size));
+  }
+
+  .cp.adaptive-table:is(.player-count-5, .player-count-6, .player-count-7, .player-count-8) {
+    --opponent-fan-size: var(--extended-rival-size);
+  }
+
+  .cp.adaptive-table:is(
+    .player-count-2,
+    .player-count-3,
+    .player-count-4,
+    .player-count-5,
+    .player-count-6,
+    .player-count-7,
+    .player-count-8
+  ) .adaptive-opponent-position {
+    left: calc(var(--opponent-fan-x) - var(--opponent-fan-size) / 2);
+    top: calc(var(--opponent-fan-y) + var(--arc-shift, 0px));
+    width: var(--opponent-fan-size);
+    margin-top: 0;
+    transform: rotate(var(--opponent-fan-rotation));
+    transform-origin: 50% 0;
+  }
+
+  .opponent-fan-debug-guide {
+    position: absolute;
+    inset: 0;
+    z-index: 90;
+    display: none;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    transform: translateY(var(--arc-shift, 0px));
+  }
+
+  :root.is-debug-opponent-fan .opponent-fan-debug-guide {
+    display: block;
+  }
+
+  .opponent-fan-debug-curve {
+    fill: none;
+    stroke: #e0005a;
+    stroke-width: 1;
+  }
+
+  .opponent-fan-debug-anchor {
+    fill: none;
+    stroke: #173d91;
+    stroke-width: 1;
+  }
+
+  :root[data-theme="night"] .opponent-fan-debug-curve {
+    stroke: #ff6fa9;
+  }
+
+  :root[data-theme="night"] .opponent-fan-debug-anchor {
+    stroke: #8eb8ff;
+  }
+}
+
+.debug-inspection-hitbox-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 2400;
+  width: 100vw;
+  height: 100vh;
+  overflow: visible;
+  pointer-events: none;
+}
+
+.debug-inspection-hitbox-cell {
+  fill: rgba(224, 0, 90, 0.24);
+  stroke: rgba(224, 0, 90, 0.5);
+  stroke-width: 0.55;
+}
+
+.debug-inspection-hitbox-label rect {
+  fill: rgba(255, 247, 250, 0.94);
+  stroke: #a40043;
+  stroke-width: 1;
+}
+
+.debug-inspection-hitbox-label text {
+  fill: #a40043;
+  font-family: "Nunito", sans-serif;
+  font-size: 8px;
+  font-weight: 1000;
+  letter-spacing: 0.7px;
+}
+
+:root[data-theme="night"] .debug-inspection-hitbox-cell {
+  fill: rgba(255, 111, 169, 0.28);
+  stroke: rgba(255, 111, 169, 0.62);
+}
+
+:root[data-theme="night"] .debug-inspection-hitbox-label rect {
+  fill: rgba(43, 24, 40, 0.96);
+  stroke: #ff6fa9;
+}
+
+:root[data-theme="night"] .debug-inspection-hitbox-label text {
+  fill: #ffd3e3;
+}
+
+.debug-geometry-toggle {
+  width: 100%;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr);
+  gap: 9px;
+  align-items: center;
+  padding: 9px;
+  border: 1px solid var(--line);
+  border-radius: 3px;
+  color: var(--ink);
+  background: var(--surface-soft);
+  text-align: left;
+  cursor: pointer;
+}
+
+.debug-geometry-toggle:hover {
+  border-color: color-mix(in srgb, var(--strawberry) 68%, var(--line));
+  background: color-mix(in srgb, var(--strawberry) 8%, var(--surface-soft));
+}
+
+.debug-geometry-toggle-mark {
+  position: relative;
+  width: 18px;
+  height: 18px;
+  border: 2px solid var(--line-strong);
+  border-radius: 2px;
+  background: var(--surface);
+}
+
+.debug-geometry-toggle[aria-pressed="true"] .debug-geometry-toggle-mark {
+  border-color: var(--strawberry);
+  background: var(--strawberry);
+}
+
+.debug-geometry-toggle[aria-pressed="true"] .debug-geometry-toggle-mark::after {
+  content: "";
+  position: absolute;
+  left: 4px;
+  top: 0;
+  width: 5px;
+  height: 10px;
+  border: solid white;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+
+.debug-geometry-toggle > span:last-child {
+  display: grid;
+  gap: 2px;
+}
+
+.debug-geometry-toggle strong {
+  font-size: 0.69rem;
+  font-weight: 950;
+}
+
+.debug-geometry-toggle small {
+  color: var(--muted);
+  font-size: 0.61rem;
+  font-weight: 750;
+}
+
+.cs.is-your-turn h2 {
+  position: relative;
+  color: color-mix(in srgb, var(--strawberry) 84%, var(--ink));
+  font-size: clamp(1.16rem, 1.35vw, 1.42rem);
+  letter-spacing: 0.055em;
+  text-shadow: 0 1px 0 rgba(255, 255, 255, 0.82);
+}
+
+.cs.is-your-turn h2.is-turn-flight-active {
+  visibility: hidden;
+}
+
+.your-turn-flight {
+  --turn-flight-reveal-scale: 3.1;
+  --turn-flight-settle-scale: 2.72;
+  position: fixed;
+  z-index: 10000;
+  left: 50vw;
+  top: 50vh;
+  color: color-mix(in srgb, var(--strawberry) 84%, var(--ink));
+  font-family: "Fredoka", "Nunito", sans-serif;
+  font-size: clamp(1.16rem, 1.35vw, 1.42rem);
+  font-weight: 800;
+  line-height: 1.1;
+  letter-spacing: 0.055em;
+  white-space: nowrap;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(var(--turn-flight-reveal-scale));
+  text-shadow:
+    0 3px 0 rgba(255, 255, 255, 0.92),
+    0 10px 24px rgba(91, 31, 55, 0.28);
+  will-change: left, top, opacity, transform;
+  animation: your-turn-flight 1.4s cubic-bezier(.2,.78,.2,1) both;
+}
+
+@keyframes your-turn-flight {
+  0% {
+    opacity: 0;
+    left: 50vw;
+    top: 50vh;
+    transform: translate(-50%, -50%) scale(var(--turn-flight-settle-scale));
+  }
+  14% {
+    opacity: 1;
+    left: 50vw;
+    top: 50vh;
+    transform: translate(-50%, -50%) scale(var(--turn-flight-reveal-scale));
+  }
+  38% {
+    opacity: 1;
+    left: 50vw;
+    top: 50vh;
+    transform: translate(-50%, -50%) scale(var(--turn-flight-settle-scale));
+  }
+  100% {
+    opacity: 1;
+    left: var(--turn-flight-left);
+    top: var(--turn-flight-top);
+    transform: translate(-50%, -50%) scale(1);
+    text-shadow: 0 1px 0 rgba(255, 255, 255, 0.82);
+  }
+}
+
+@media (max-width: 600px) {
+  .your-turn-flight {
+    --turn-flight-reveal-scale: 2.55;
+    --turn-flight-settle-scale: 2.28;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .your-turn-flight {
+    display: none;
+  }
+
+  .cs.is-your-turn h2.is-turn-flight-active {
+    visibility: visible;
+  }
+}
+
+/* Smaller laptops and tablets use a scrollable document layout. */
+@media (max-width: 1180px) {
+  .c1b {
+    height: auto;
+    min-height: calc(100dvh - 86px);
+    grid-template-columns: 1fr;
+    overflow: visible;
+  }
+
+  .c1w {
+    display: none;
+  }
+
+  .landing-party-widget {
+    width: min(520px, 100%);
+    height: auto;
+    min-height: 0;
+    padding-block: clamp(18px, 5dvh, 52px);
+  }
+
+  .landing-cafe-tree {
+    max-height: 42dvh;
+  }
+}
+
+@media (max-width: 980px) {
+  body:has(.c1n) {
+    overflow-x: hidden;
+    overflow-y: auto;
+  }
+
+  .c1u,
+  .c1u:has(.c1n) {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
+  }
+
+  .c1n {
+    height: auto;
+    min-height: calc(100dvh - 80px);
+    overflow: visible;
+  }
+
+  .c1l {
+    height: auto;
+    min-height: 0;
+    grid-template-rows: auto auto auto;
+  }
+
+  .cp.adaptive-table {
+    min-height: 0;
+    padding-bottom: 96px;
+  }
+}
+
+@media (pointer: coarse) {
+  .c8,
+  .c7,
+  .c2,
+  .c1,
+  .cb button,
+  .c1i {
+    min-height: 44px;
+  }
+}
+
+/* Compact tables use straight rows. The curved layout begins at four players. */
+@media (min-width: 981px) {
+  .cp.adaptive-table:is(.player-count-2, .player-count-3) {
+    --compact-row-height: min(4.6cqw, 9cqh, 86px);
+    height: 100%;
+    min-height: 0;
+    display: block;
+    padding: 0;
+    overflow: visible;
+    container-type: size;
+  }
+
+  .cp.adaptive-table:is(.player-count-2, .player-count-3) .ct,
+  .cp.adaptive-table:is(.player-count-2, .player-count-3) .cu,
+  .cp.adaptive-table:is(.player-count-2, .player-count-3) .adaptive-opponent-position {
+    position: absolute;
+    right: auto;
+    bottom: auto;
+    height: auto;
+    margin: 0;
+    aspect-ratio: 1;
+    opacity: 1;
+    transform: none;
+    transform-origin: center;
+  }
+
+  .cp.adaptive-table:is(.player-count-2, .player-count-3) .adaptive-opponent-position .cm.is-current-board {
+    transform: scale(var(--active-seat-scale));
+    animation: none;
+  }
+
+  .cp.adaptive-table:is(.player-count-2, .player-count-3) .completed-sweets-flat {
+    --opponent-row-card-size: var(--compact-row-height);
+    left: 50%;
+    top: calc(100% + 6px);
+    bottom: auto;
+    width: 100%;
+    height: calc(var(--opponent-row-card-size) * var(--sweets-row-scale, 1));
+    transform: translateX(-50%);
+  }
+
+  .cp.adaptive-table.player-count-2 {
+    --compact-two-board-size: min(30cqw, 72cqh, calc(100cqh - 184px));
+  }
+
+  .cp.adaptive-table.player-count-2 .ct,
+  .cp.adaptive-table.player-count-2 .cu,
+  .cp.adaptive-table.player-count-2 .adaptive-opponent-0 {
+    top: max(70px, 9cqh);
+    width: var(--compact-two-board-size);
+  }
+
+  .cp.adaptive-table.player-count-2 .ct {
+    left: 1.5cqw;
+  }
+
+  .cp.adaptive-table.player-count-2 .cu {
+    left: calc(50cqw - var(--compact-two-board-size) / 2);
+  }
+
+  .cp.adaptive-table.player-count-2 .adaptive-opponent-0 {
+    left: calc(98.5cqw - var(--compact-two-board-size));
+  }
+
+  .cp.adaptive-table.player-count-2 .ct > .sweets-deck {
+    left: 83%;
+    right: auto;
+    top: calc(100% + 8px);
+    width: min(5cqw, 12cqh, 88px);
+    transform: translateX(-50%);
+  }
+
+  .cp.adaptive-table.player-count-3 {
+    /* Share the remaining column between the two boards, keeping the
+       nameplate and end-turn control clear of the ingredient board. */
+    --compact-three-space: calc(100cqh - var(--compact-row-height) * var(--self-sweets-scale) - 6px);
+    --compact-three-self-size: min(26cqw, calc(var(--compact-three-space) * .52 - 42px));
+    --compact-three-main-size: min(21cqw, calc(var(--compact-three-space) * .48 - 36px));
+    --compact-three-rival-size: min(27cqw, 54cqh, calc(91cqh - 240px));
+  }
+
+  .cp.adaptive-table.player-count-3 .ct {
+    left: calc(50cqw - var(--compact-three-main-size) / 2);
+    top: 6px;
+    width: var(--compact-three-main-size);
+  }
+
+  .cp.adaptive-table.player-count-3 .cu {
+    left: calc(50cqw - var(--compact-three-self-size) / 2);
+    top: calc(var(--compact-three-space) - var(--compact-three-self-size) - 8px);
+    width: var(--compact-three-self-size);
+  }
+
+  .cp.adaptive-table.player-count-3 .adaptive-opponent-position {
+    top: max(70px, 12cqh);
+    width: var(--compact-three-rival-size);
+  }
+
+  .cp.adaptive-table.player-count-3 .adaptive-opponent-0 {
+    left: 4cqw;
+  }
+
+  .cp.adaptive-table.player-count-3 .adaptive-opponent-1 {
+    left: calc(96cqw - var(--compact-three-rival-size));
+  }
+
+  .cp.adaptive-table.player-count-3 .ct > .sweets-deck {
+    left: calc(100% + clamp(10px, 1cqw, 22px));
+    right: auto;
+    top: 46%;
+    width: min(5cqw, 88px);
+    transform: translateY(-50%);
+  }
+
+}
+
+/* Dynamic viewport sizing keeps the complete table visible on square and
+   tall laptop screens. The lower clearance belongs to the table composition,
+   so calibrated board and recipe coordinates remain unchanged. */
+@media (min-width: 981px) {
+  body:has(.c1n) {
+    overflow: hidden;
+  }
+
+  .c1u:has(.c1n) {
+    height: 100vh;
+    height: 100dvh;
+    min-height: 100vh;
+    min-height: 100dvh;
+  }
+
+  .c1n {
+    height: calc(100vh - 80px);
+    height: calc(100dvh - 80px);
+  }
+}
+
+/* Keep the fire behind the portrait and visible outside its bounds. */
+.soul-melter-ex-profile-badge {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  overflow: visible !important;
+  background: transparent !important;
+}
+
+.c1m .cr:is(.ai-seat-card, .human-seat-card):has(.soul-melter-ex-profile-badge) {
+  overflow: visible;
+}
+
+:where(
+  .cd > span:first-child,
+  .party-player-head > span:first-child,
+  .final-standing__avatar
+):has(> .soul-melter-ex-flames),
+.soul-melter-ex-character-portrait {
+  position: relative;
+  z-index: 0;
+  isolation: isolate;
+  overflow: visible !important;
+}
+
+.c24 > .c14:has(> .soul-melter-ex-flames) {
+  position: absolute;
+  z-index: 0;
+  isolation: isolate;
+  overflow: visible !important;
+}
+
+.soul-melter-ex-character-portrait {
+  display: grid;
+  flex: 0 0 auto;
+  place-items: center;
+}
+
+.soul-melter-ex-profile-badge > img,
+.soul-melter-ex-character-portrait > img,
+:where(
+  .cd > span:first-child,
+  .party-player-head > span:first-child,
+  .final-standing__avatar,
+  .c14
+):has(> .soul-melter-ex-flames) > img {
+  position: relative;
+  z-index: 1;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .soul-melter-ex-flames {
+    opacity: 0.92;
+  }
+}

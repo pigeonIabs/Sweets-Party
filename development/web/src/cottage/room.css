@@ -1,0 +1,631 @@
+/* The table, puzzle tray and mantel share the room model’s perspective camera. */
+.cottage-app {
+  --icing: #fff5d9;
+  --jam: #e74168;
+  --paper-image:url(./art/biscuit-day.webp);
+  --berry-image:url(./art/jam-day.webp);
+  --paper-face: linear-gradient(#fffaf0, #ffe6b7);
+  --ticket-text: #673220;
+  --depth: #813e28;
+  --gutter: clamp(12px, 2.1vw, 48px);
+}
+[data-theme=night] .cottage-app {
+  --jam: #cc375e;
+  --paper-face: linear-gradient(#494570, #2d2d50);
+  --ticket-text: #fff4d9;
+  --paper-image:url(./art/biscuit-night.webp);
+  --berry-image:url(./art/jam-night.webp);
+  --depth: #21192e;
+}
+body:has(.cottage-app)::before { display: none }
+.cottage-app .c1u { position: relative; z-index: 2; isolation: isolate; animation:none }
+.cottage-app:not(:is([data-view=game],[data-view=campaign],[data-view=party],[data-view=seats])) .c1u {
+  pointer-events: none;
+  padding: 0;
+  overflow: visible;
+}
+.cottage-app .c1u > :not(.c21,.table-menu) { pointer-events: auto }
+.cottage {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  background: #efab69;
+  isolation: isolate;
+}
+[data-theme=night] .cottage { background:#35233b }
+.cottage[data-painted=false] { background:radial-gradient(ellipse at 60% 40%,#fff3c3,#e6a267); }
+[data-theme=night] .cottage[data-painted=false] { background:radial-gradient(ellipse at 60% 40%,#514678,#231939); }
+.cottage[data-painted=false] > * { visibility:hidden; }
+@media (prefers-reduced-motion:no-preference) {
+  .cottage[data-painted=true] > .room-layers { animation:show-room .27s ease-out; }
+}
+@keyframes show-room { from {opacity:0} }
+.room-layers, .cottage-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.room-model { display:block; width:100%; height:100%; pointer-events:none; }
+[data-plane] {
+  position:absolute;
+  left:50%; top:50%;
+  transform-origin:0 0;
+  width:0;height:0;
+}
+.cottage-app .c1u .c16 { z-index:2100; }
+.puzzle-plane {
+  position:absolute;
+  width:var(--paper-width);
+  aspect-ratio:1.75;
+  transform:translate(-50%,-50%);
+}
+.cottage-light {
+  background: radial-gradient(ellipse at 50% 41%, transparent 53%, #8738200e 92%, #713a1821),
+    radial-gradient(ellipse at 55% 23%, #ffffcb0a, transparent 36%);
+}
+[data-theme=night] .cottage-light {
+  background: radial-gradient(ellipse at 50% 43%, transparent 49%, #14143f44 100%);
+}
+.cottage-app[data-view=game][data-ready=false] .c1u { opacity:var(--landed,0); pointer-events:none; }
+/* The table is live during the deal. Only its labels and controls wait
+   for the boards to land. Keep the sizing and fan layout intact. */
+.cottage-app[data-view=game][data-ready=false][data-dealing] .c1u {
+  opacity:1;
+  background-repeat:no-repeat;
+  background-position:0 calc((var(--landed) - 1) * 178px);
+}
+.cottage-app[data-dealing] :is(.c1u > :not(.c1n), .c1l > :not(.cp),
+  .adaptive-table .cd, .adaptive-table .c24, .sweets-deck__count, .completed-sweets-row) {
+  opacity:var(--landed);
+}
+.cottage-app[data-dealing] .recent-activity { transition:none; }
+.cottage-app[data-dealing] .c1z {
+  background:rgb(40 25 18 / calc(.72 * var(--draft,0)));
+  backdrop-filter:blur(calc(10px * var(--draft,0)));
+}
+.cottage-app[data-dealing] .c1z :is(.draft-head,.c1h) { opacity:var(--draft,0); }
+.cottage-app[data-free-play] .c1z .draft-head {
+  justify-content:center;
+  text-align:center;
+}
+.cottage-app[data-free-play] .c1z :is(.draft-head,.draft-head .c1a,.c1h > span) {
+  color:var(--icing);
+  text-shadow:0 2px 4px #35180680;
+}
+.cottage-app[data-dealing=flip] .c1z .cn {
+  transition:none;
+  transform-style:preserve-3d;
+}
+.cottage-app[data-dealing=flip] .c1z .cn::before {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:var(--sweet-back) center / contain no-repeat;
+  filter:drop-shadow(0 14px 16px #30170c52);
+  transform:rotateY(180deg);
+  backface-visibility:hidden;
+}
+.cottage-app[data-dealing=flip] .c1z .cn > * {
+  backface-visibility:hidden;
+}
+.cottage-app[data-dealing] :is(.ch,.c1c,.c1p,.c2b,.sweets-deck__stack,.c1z .cn) {
+  will-change:transform;
+}
+/* Fade a separate soft shadow so the detailed print stays cached in flight. */
+.cottage-app[data-dealing] :is(.ch,.c1c,.sweets-deck__stack)::before {
+  content:"";
+  position:absolute;
+  inset:2%;
+  border-radius:5%;
+  box-shadow:-3px 16px 15px #4c1c105e;
+  opacity:var(--lift);
+  will-change:opacity;
+}
+.cottage-app:is([data-view=seats],[data-view=campaign],[data-view=party]):not([data-jukebox]) .cottage-light {
+  background: linear-gradient(112deg, #3f1b2ec4, #422333a6 56%, #322043c7);
+  backdrop-filter: blur(7px);
+}
+.cottage-app[data-view=game]:not([data-jukebox]) .cottage-light { background: radial-gradient(ellipse, transparent 60%, #41131f55); }
+[data-theme=night] .cottage-app[data-view=game]:not([data-jukebox]) .cottage-light {
+  background: radial-gradient(ellipse at 44% 56%, #60213a0c 13%, #2b1f4452 70%, #211b4580),
+    radial-gradient(ellipse at 91% 12%, #a3bcff4a, transparent 46%);
+}
+.cottage-app[data-view=game][data-ready=true] [data-plane=tray] {
+  visibility:hidden;
+}
+/* Keep the live table mounted and measurable while looking away. On the
+   return trip its own landing fade takes over from the 3D pieces. */
+:root .cottage-app[data-jukebox=open]:not([data-view=game]) > .c1u,
+:root .cottage-app[data-jukebox=returning][data-ready=false]:not([data-view=game]) > .c1u {
+  opacity:0;
+  visibility:hidden;
+  pointer-events:none;
+}
+:root .cottage-app[data-jukebox=open][data-view=game] > .c1u {
+  opacity:var(--landed,0);
+  pointer-events:none;
+}
+/* Flights, coach hints and tooltips live in portals beside the app. */
+body:has(.cottage-app[data-jukebox]) > :is(.card-motion-layer,.recipe-finish-layer,.your-turn-flight,
+  .learning-target-ring,.learning-step-arrow,.learning-step-reason,.cw,[role=tooltip],.void-shutter) {
+  visibility:hidden;
+}
+
+/* The decorations are painted. Text, progress and focus remain live. */
+.charm {
+  display:block; flex:none; width:1.44em; height:1.44em;
+  background:url(./art/charms-day.webp) no-repeat;
+}
+[data-theme=night] .charm { background-image:url(./art/charms-night.webp); }
+.charm-play,.charm-back { width:.94em; height:.94em; }
+.charm-puzzle { transform:rotate(-4deg); }
+.room-ticket, .cottage-app .co > .c8, .cottage-app .co > .c1v > button {
+  --drop: .14em;
+  position: relative;
+  display: inline-flex;
+  justify-content: center;
+  align-items: center;
+  gap: .36em;
+  border: .115em solid var(--depth);
+  border-radius: .29em;
+  padding: .46em .84em;
+  line-height: 1.08;
+  font-family: Fredoka, sans-serif;
+  font-weight: 650;
+  color: var(--ticket-text);
+  background:var(--depth);
+  border-image: var(--paper-image) 60 fill / .82em / 0 stretch;
+  box-shadow:0 var(--drop) 0 var(--depth), 0 .3em .4em #55271449;
+  white-space: nowrap;
+  text-shadow: 0 .055em #fff2;
+  transition: translate .17s, scale .18s, box-shadow .22s, filter .2s;
+  touch-action: manipulation;
+  user-select: none;
+}
+button.room-ticket:enabled:hover, .pick:hover :is(.room-ticket,.play-ribbon), .cottage-app .co .c8:hover {
+  translate: 0 -.12em;
+  scale: 1.05;
+  filter: brightness(1.06);
+}
+button.room-ticket:enabled:active, .pick:active :is(.room-ticket,.play-ribbon), .cottage-app .co .c8:active {
+  translate: 0 .14em;
+  scale: .99;
+  --drop: .07em;
+}
+.room-ticket:focus-visible, .pick:focus-visible :is(.room-ticket,.play-ribbon), .chef-tag:focus-within, .cottage-app .co :focus-visible {
+  outline: 3px solid #fff;
+  outline-offset: 4px;
+  filter: drop-shadow(0 0 5px #6c2c15);
+}
+.berry-ticket {
+  border-image-source:var(--berry-image);
+  color: #fffef6;
+  --depth: #882546;
+  text-shadow: 0 .07em .02em #af204c;
+}
+[data-theme=night] .berry-ticket { --depth: #6f203f; }
+.berry-ticket::after {
+  content: "";
+  position: absolute;
+  inset: .16em;
+  border: .061em dashed #ffe6c49b;
+  border-radius: .18em;
+  pointer-events: none;
+}
+.room-menu, .room-return, .puzzle-title { z-index: 1; }
+.room-menu {
+  --label-size:clamp(13px,min(1.43vw,2.68dvh),32px);
+  --label-top:calc(var(--shelf-y) - .645 * var(--shelf-h) - 3 * var(--label-size));
+  position:absolute; inset:0; pointer-events:none; transition:opacity .35s;
+}
+[data-ready=false] :is(.room-menu,.puzzle-title) { opacity: 0; pointer-events: none; }
+.room-menu h1 {
+  position:absolute;
+  width:min(30vw,45.5dvh,var(--shelf-x) - max(.558 * var(--shelf-w),7.56 * var(--label-size)) - 5.9vw);
+  top:max(17px,5.1dvh);
+  left:3.3vw; margin:0;
+  filter:drop-shadow(0 .31vw .18vw #69282a46);
+}
+.room-sign {
+  display:block; width:100%; height:auto; user-select:none;
+  margin-top:-2.1%;
+}
+[data-theme=night] .room-menu h1 { filter:drop-shadow(0 .31vw .32vw #25142a9b); }
+.room-menu button.pick {
+  position:absolute; margin:0; padding:0;
+  transform:translate(-50%,-50%); border:0; outline:none;
+  pointer-events:none; background:none; overflow:visible;
+  display:grid; place-items:center;
+  cursor:pointer;
+}
+.pick-table::before { content:""; position:absolute; inset:0; pointer-events:auto; cursor:pointer; clip-path:ellipse(50% 50%); }
+.pick-table {
+  --play-gap: calc(var(--table-w)*.268);
+  z-index:2;
+  left:var(--table-x); top:calc(var(--table-y) + var(--table-w)*.026);
+  width:var(--table-w);
+  height:calc(var(--table-h) + var(--table-w)*.055);
+}
+.play-ribbon {
+  position:absolute; top:calc(100% + var(--play-gap)); left:50%;
+  transform:translateX(-50%); transform-origin:left center;
+  pointer-events:auto;
+  font:680 clamp(23px,min(2.39vw,4.72dvh),55px)/1 Fredoka,sans-serif;
+  color:#fffce2;
+  width:6.36em; height:2.2em;
+  background:url(./art/ribbon-day.webp) center / 100% 100% no-repeat;
+  filter:drop-shadow(0 .15em .1em #5524186b);
+  transition: translate .2s,scale .22s;
+}
+.pick-table::after {
+  content:""; position:absolute; width:72%; left:14%; top:85%;
+  height:calc(15% + var(--play-gap) + .44em); pointer-events:auto;
+}
+.play-ribbon > svg { display:block; width:100%; height:100%; }
+.play-ribbon text { text-shadow:0 .079em .045em #b52351; }
+.play-ribbon .charm {
+  /* Centre and tangent of the stitched band at x=99 in the 300 × 104 artwork. */
+  position:absolute; left:33%; top:44.36%;
+  transform:translate(-50%,-50%) rotate(-2.57deg);
+  filter:drop-shadow(0 .05em #b6234d); width:.82em; height:.82em;
+}
+[data-theme=night] .play-ribbon { background-image:url(./art/ribbon-night.webp); filter:drop-shadow(0 .14em .12em #42132b9f); }
+.pick-mantel {
+  left:var(--shelf-x); top:var(--shelf-y);
+  width:var(--shelf-w); height:var(--shelf-h);
+}
+.pick-bed {
+  left:var(--bed-x); top:var(--bed-y);
+  width:var(--bed-w); height:var(--bed-h);
+}
+.pick-tray {
+  left:var(--tray-x); top:var(--tray-y);
+  width:var(--tray-w); height:var(--tray-h);
+}
+.object-outline, .pillow-dream {
+  position:absolute; inset:0; width:100%; height:100%; overflow:visible;
+  pointer-events:none;
+}
+.object-outline {
+  opacity:0; transition:opacity .12s ease-out;
+  filter:drop-shadow(0 0 4px #fff9) drop-shadow(0 1px 2px #47234280);
+}
+.object-outline > path {
+  pointer-events:all; fill:none; stroke:white; stroke-linejoin:round;
+  vector-effect:non-scaling-stroke;
+  stroke-width:clamp(2px,min(.22vw,.42dvh),6px);
+}
+.pick:is(:hover,:focus-visible) .object-outline { opacity:1; }
+.pillow-dream { animation:pillow-expression 1.65s ease both; }
+.pillow-letters {
+  font-family:Fredoka,sans-serif; font-weight:680;
+  fill:#fff9dd; stroke:#54437a; stroke-width:10; paint-order:stroke;
+  stroke-linejoin:round;
+}
+.pillow-letters text, .pillow-sparks path {
+  transform-box:fill-box; transform-origin:center;
+  animation:drift-to-sleep 1.16s ease-out both;
+}
+.pillow-sparks path {
+  fill:#fffde4; stroke:#ffb530; stroke-width:5;
+  filter:drop-shadow(0 0 9px #ffdf76);
+  animation-name:morning-sparkle;
+}
+.pillow-dream :is(text,path):nth-child(2) { animation-delay:.16s; }
+.pillow-dream :is(text,path):nth-child(3) { animation-delay:.32s; }
+@keyframes pillow-expression {
+  0%,100% { opacity:0; }
+  10%,75% { opacity:1; }
+}
+@keyframes drift-to-sleep {
+  0% { transform:translate(-18px,30px) rotate(-15deg) scale(.3); opacity:0; }
+  28% { opacity:1; }
+  65% { transform:translate(0,-18px) rotate(12deg); opacity:1; }
+  100% { transform:translate(16px,-58px) rotate(-8deg); opacity:0; }
+}
+@keyframes morning-sparkle {
+  0%,100% { transform:scale(0); }
+  35% { transform:scale(1.14); }
+  65% { transform:scale(.8); }
+}
+.room-session {
+  position:absolute;
+  bottom:var(--gutter);
+  right:var(--gutter);
+  display:flex;
+  flex-direction:row-reverse;
+  align-items:center;
+  gap:clamp(14px,1.52vw,30px);
+}
+@media (min-aspect-ratio:1.95/1) {
+  .room-session { bottom:min(var(--gutter),3.2dvh); }
+}
+.chef-tag {
+  pointer-events:auto;
+  padding: .42em .68em .42em .55em;
+  gap: .43em;
+  font-size: clamp(16px,1.32vw,25px);
+  cursor: text;
+}
+.chef-tag span { font-size: .86em; }
+.chef-tag .charm { width:1.09em; height:1.09em }
+.chef-tag input {
+  width: min(10.5em, 45vw);
+  border: 0;
+  border-bottom: 1px solid currentColor;
+  color: inherit;
+  background: transparent;
+  font: inherit;
+  padding: .2em .3em;
+  outline: 0;
+}
+.chef-tag input::placeholder { color: inherit; opacity: .64; }
+.chef-tag:focus-within input { border-color: var(--jam); }
+.resume-table {
+  pointer-events:auto;
+  font-size: clamp(16px,1.5vw,27px);
+}
+.room-return {
+  position: absolute;
+  top: max(13px,2.3dvh);
+  left: var(--gutter);
+  font-size: clamp(16px,1.43vw,28px);
+}
+.puzzle-title {
+  display: flex;
+  align-items: center;
+  gap: .6em;
+  position: absolute;
+  top: clamp(13px,2.2dvh,44px);
+  left: 50%; transform: translateX(-50%);
+  font: 650 clamp(21px,2.3vw,48px)/1.3 Fredoka, sans-serif;
+  color: var(--icing);
+  text-shadow: 0 .07em .07em #341a29, 0 .12em .3em #2b0b13;
+}
+.puzzle-title h2 { margin:0; font: inherit; white-space: nowrap; }
+.puzzle-title span { color: #ffe188; white-space: nowrap; font-size: .76em; }
+
+/* Keep the utility strip light enough to leave the window and bed in view. */
+.cottage-app:not([data-view=game]) .c21 {
+  min-height: 0;
+  padding: 0;
+  position: fixed;
+  inset: max(13px,2.3dvh) var(--gutter) auto;
+  pointer-events: none;
+  width: auto;
+  justify-content: flex-end;
+  flex-direction:row;
+  align-items:center;
+}
+.cottage-app[data-view=home] .c21 {
+  top: max(9px,1.35dvh);
+  right: max(var(--gutter),3vw);
+}
+.cottage-app:not([data-view=game]) .co { width:auto; justify-content:flex-end; }
+.cottage-app:not([data-view=game]) .c12 { display: none; }
+.cottage-app .co { pointer-events: auto; gap: clamp(6px,.77vw,14px); flex-wrap: nowrap; }
+.cottage-app .co > .c8, .cottage-app .co > .c1v > button {
+  font-size: clamp(16px,1.44vw,28px);
+  height: 2.23em; width: 2.23em;
+  min-width: 0; min-height: 0;
+  padding: 0;
+  line-height: 1;
+  color: var(--ticket-text);
+}
+.cottage-app .lobby-back {
+  pointer-events: auto;
+  margin-inline-end: auto;
+  flex: none;
+  font-size: clamp(15px,1.44vw,28px);
+  height: 2.23em;
+  padding: 0 .8em;
+}
+.cottage-app .co > .christmas-toggle.c8 {
+  width:auto; padding:0 .65em 0 .36em; gap:.26em;
+}
+.christmas-toggle span { font-size:.86em; }
+.cottage-app .co > .christmas-toggle[aria-pressed=true] {
+  border-image-source:var(--berry-image);
+  --depth:#882546;
+  color:#fffef6;
+  text-shadow:0 .08em .03em #9c153b;
+}
+[data-theme=night] .cottage-app .christmas-toggle[aria-pressed=true] { --depth:#601937; }
+@media (max-width:800px), (max-height:450px) {
+  .cottage-app .co > .christmas-toggle.c8 { width:2.23em; padding:0; }
+  .christmas-toggle span { display:none; }
+}
+.cottage-app .settings-window { border-radius: 7px; max-height: calc(100dvh - 88px); overflow-y: auto; }
+[data-theme=night] .chef-tag .charm { color:#ff98af; }
+.cottage-app:not([data-view=game]) .c1u > .c17 {
+  position: fixed;
+  z-index: 2001;
+  top: 13%;
+  left: 50%;
+  transform: translateX(-50%);
+  background: var(--paper);
+  padding: 12px 18px;
+  box-shadow: var(--shadow);
+}
+.cottage-app:is([data-view=campaign],[data-view=seats],[data-view=party]) .c1u {
+  padding-top: clamp(62px,8.6dvh,106px);
+}
+.cottage-app .c1u:has(> .table-seats)::before { content: none }
+.cottage-app .party-room-menu {
+  color: var(--icing); --ink: var(--icing); --muted: #ffedcc;
+}
+.cottage-app .party-room-menu .menu-kicker { color:var(--icing); text-shadow:0 2px 4px #2b1838ab; }
+.cottage-app .party-room-menu input { color:var(--ticket-text); background:var(--paper-face); padding:4px 10px; }
+.cottage-app .party-room-menu__actions { --ink:#582e21; }
+.cottage-app .party-room-menu__actions button:disabled { color:var(--ticket-text); background:var(--paper-face); }
+.cottage-app:is([data-view=campaign],[data-view=seats],[data-view=party])[data-ready=false]
+  .c1u > :is(.stage-select,.table-seats,.party-room-menu,.c1n,.c1k) { visibility:hidden; opacity:0; }
+.cottage-app[data-ready=true] .c1u > :is(.stage-select,.table-seats,.party-room-menu) {
+  transition: opacity .26s ease-out;
+}
+.cottage-app[data-view=game] .c21 { min-height: 56px; padding-bottom: 6px; }
+.cottage-app[data-view=game] .co, .cottage-app[data-view=seats] .co { flex-wrap:wrap; }
+.cottage-app[data-view=game] .c12 h1 { font-size: clamp(19px,1.8vw,31px); }
+.cottage-app[data-view=game] .cafe-brand-logo { width: min(8vw,130px); }
+.cottage-app[data-view=game] .co > .c8,
+.cottage-app[data-view=game] .co > .c1v > button.c1o {
+  font-size: clamp(15px, 1.1vw, 22px);
+}
+.cottage-app[data-view=game] .c1u { background: linear-gradient(#ffebcbdc, #ffe4bd94 96px, transparent 178px); }
+[data-theme=night] .cottage-app[data-view=game] .c1u { background: linear-gradient(#231d3dd3, #271e348a 96px, transparent 179px); }
+/* The entire playing surface shares the room camera. Keep the HUD, draft
+   and inspection windows in screen space. Void has its own floating boards. */
+.cottage-app[data-view=game]:not([data-void]) .adaptive-table {
+  transform:var(--table-plane,perspective(200vmax) rotateX(10deg));
+  transform-origin:50% 50%;
+}
+/* The near corners of the empty stage can extend past the viewport.
+   Keep the page sized by the layout, including tall scrolling tables. */
+.cottage-app[data-view=game]:not([data-void]) .c1u:has(.adaptive-table) {
+  overflow:clip;
+}
+.cottage-app[data-view=game] {
+  --board-bevel: #d09961;
+  --board-core: #955b37;
+  --board-contact: #4d210f66;
+  --board-shade: #57221038;
+}
+[data-theme=night] .cottage-app[data-view=game] {
+  --board-bevel: #b58771;
+  --board-core: #694041;
+  --board-contact: #120b21a6;
+  --board-shade: #150c295c;
+}
+/* Each pass follows the WebP alpha, including the color-specific trim.
+   Only the image casts a shadow, so pieces never extend the board edge. */
+.cottage-app[data-view=game]:not([data-void]) .adaptive-table :is(.c1p, .c2b) {
+  --ply: clamp(.85px, .16vmin, 2.25px);
+  filter:
+    drop-shadow(0 var(--ply) 0 var(--board-bevel))
+    drop-shadow(0 calc(var(--ply) + min(var(--ply), 1px)) 0 var(--board-core))
+    drop-shadow(0 var(--ply) calc(1.5 * var(--ply)) var(--board-contact))
+    drop-shadow(-1px calc(3 * var(--ply)) calc(4 * var(--ply)) var(--board-shade));
+}
+.cottage-app[data-view=game] .c1u .c1c { background: none; }
+
+@media (max-width:960px) {
+  .cottage-app .co { gap:7px; }
+  .puzzle-title { font-size:19px; }
+  .chef-tag:has(+.resume-table) span { display:none; }
+}
+@media (max-aspect-ratio:1.36/1) {
+  .room-menu { --label-size:clamp(14px,1.82vw,30px); }
+  .room-menu h1 {
+    --title-top:clamp(12px,2.8dvh,40px);
+    width:min(28.18vw,100vw - 242px,2.2 * (var(--label-top) - var(--title-top) - 2dvh));
+    top:var(--title-top);
+  }
+  .play-ribbon { font-size:clamp(21px,2.493vw,49px); }
+}
+@media (max-aspect-ratio:1.15/1) {
+  .room-menu { --label-size:clamp(14px,2.14vw,28px); }
+  .room-session { gap:12px; }
+  .play-ribbon { font-size:clamp(21px,2.58vw,50px); }
+}
+@media (max-aspect-ratio:1/1) {
+  .room-return { font-size:15px; }
+  .room-session { left:var(--gutter); justify-content:center; }
+  .puzzle-title { top:clamp(72px,11dvh,calc(49dvh - 26vw - 2.5em)); }
+}
+@media (max-aspect-ratio:.9/1) {
+  .room-menu { --label-size:clamp(14px,2.58vw,25px); }
+  .room-menu h1 { width:min(39.6vw,100vw - 252px,2.18 * (var(--label-top) - var(--title-top) - 2dvh)); top:4.6dvh; }
+  .play-ribbon { font-size:clamp(21px,3.36vw,46px); }
+}
+@media (max-aspect-ratio:.72/1), (max-width:415px) and (max-aspect-ratio:.87/1) {
+  .cottage-app[data-view=home] .c21 { justify-content:center; }
+  .room-menu { --label-size:clamp(12px,3.15vw,23px); }
+  .room-menu h1 {
+    --title-top:max(66px,7.3dvh);
+    width:min(64vw,2.09 * (var(--label-top) - var(--title-top) - 1.8dvh));
+    top:var(--title-top); left:50%; transform:translateX(-50%);
+  }
+  .play-ribbon { font-size:clamp(20px,5.92vw,40px); }
+  .room-session { bottom:clamp(12px,3.2dvh,42px); }
+}
+@media (max-width:620px) {
+  .cottage-app .co > .c8, .cottage-app .co > .c1v > button { font-size:15px; }
+  .cottage-app .co { gap:6px; }
+  .cottage-app .settings-window {position:fixed;left:auto;right:12px;top:65px;max-width:calc(100vw - 24px);}
+  .room-menu { --label-size:clamp(11px,3.22vw,14px); }
+  .chef-tag:has(+.resume-table) input { width:min(41vw,10.5em); }
+  .room-session {gap:8px; }
+  .puzzle-title { font-size:23px; }
+  .cottage-app:is([data-view=menu],[data-view=achievements]) .room-return {
+    padding:.5em .59em; gap:.15em;
+  }
+}
+@media(max-width:470px) {
+  .room-session :is(.chef-tag,.resume-table) { padding:.38em .5em; }
+  .room-session .resume-table { font-size:15px; }
+  .puzzle-title { top:clamp(75px,16.5dvh,calc(39dvh - 31vw - 2em)); }
+}
+@media (max-width:370px) {
+  .cottage-app:is([data-view=menu],[data-view=achievements]) .room-return { font-size:13px; }
+  .cottage-app:is([data-view=menu],[data-view=achievements]) .co { gap:3px; }
+  .chef-tag:has(+.resume-table) input { width:38vw; }
+}
+@media (max-width:350px) {
+  .cottage-app:is([data-view=menu],[data-view=achievements]) .room-return { width:36px;height:36px;font-size:16px; }
+  .room-return span { display:none; }
+}
+@media (max-width:700px) and (min-aspect-ratio:1/1) {
+  .puzzle-title { font-size:16px; top:22px; left:calc(50% - 46px); }
+}
+@media (max-width:558px) and (min-aspect-ratio:1/1) {
+  .puzzle-title h2 { display:none; }
+}
+@media (560px <= width < 990px) and (max-height:550px) {
+  .room-menu h1 { width:min(26vw,46dvh); top:max(10px,3.2dvh); }
+}
+@media(max-height:550px) and (min-aspect-ratio:1/1) {
+  .room-menu { --label-size:clamp(11px,1.7vw,14px); }
+  .play-ribbon { font-size:clamp(17px,5.5dvh,25px); }
+  .room-session { gap:12px; bottom:max(10px,2.3dvh); }
+  .chef-tag span { display:none; }
+  .chef-tag { padding:.18em .45em; }
+  .chef-tag input { width:min(26vw,10.5em); }
+  .resume-table { font-size:14px; }
+}
+@media (max-height:550px) and (min-aspect-ratio:1.91/1) {
+  .room-menu h1 { width:min(23vw,41dvh); top:2.5dvh; }
+  .room-session { bottom:10px; }
+}
+@media (max-width:559px) and (min-aspect-ratio:1.35/1) {
+  .room-menu h1 { width:min(24vw,40dvh); top:3dvh; }
+  .play-ribbon { font-size:clamp(15px,3.7vw,19px); }
+}
+/* Keep the same navigation available on browsers without a usable 3D context. */
+.cottage[data-fallback] { background:var(--paper-face); color:var(--ticket-text); }
+.cottage[data-fallback] .room-menu {
+  display:flex; flex-direction:column; gap:clamp(16px,3dvh,36px); align-items:center;
+  justify-content:safe center; inset:74px 0 0; overflow:auto; pointer-events:auto;
+  padding:var(--gutter) var(--gutter) 36px;
+}
+.cottage[data-fallback] .room-menu h1 { position:static; transform:none; width:min(70vw,39dvh,435px); }
+.cottage[data-fallback] .room-menu nav { display:grid; gap:16px; justify-items:center; }
+.cottage[data-fallback] .pick, .cottage[data-fallback] .pick > span,
+.cottage[data-fallback] .room-session {
+  position:static; width:auto; height:auto; transform:none; rotate:none; pointer-events:auto;
+}
+.cottage[data-fallback] .pick .play-ribbon { width:6.36em; height:2.2em; transform-origin:center; }
+.cottage[data-fallback] .pick .room-ticket { display:flex; font-size:18px; }
+.cottage[data-fallback] .pick-table::before, .cottage[data-fallback] .pick-table::after { display:none; }
+.cottage[data-fallback] .room-session { flex-direction:column-reverse; align-items:center; }
+.room-error { text-align:center; font-size:.9rem; }
+.room-error button { margin:.3em; }
+.room-goals {
+  position:absolute; inset:82px max(16px, (100vw - 680px)/2) 16px;
+  overflow:auto; padding:0 1em; background:var(--paper); color:var(--ink);
+  border:2px solid var(--depth); box-shadow:0 .3em 0 var(--depth);
+}
+.room-goals p { padding:.7em 0; margin:0; border-top:1px solid var(--muted); }
+
+@media (prefers-reduced-motion:reduce) {
+  .cottage *, .table-menu, .table-menu *, .cottage-app .c1u > main { transition:none !important; animation:none !important; }
+}

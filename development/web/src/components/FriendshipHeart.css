@@ -1,0 +1,84 @@
+/* Trim the scanner margins on touching edges only. Clip at the card box
+   so adjacent scans share one pixel boundary, even at fractional sizes. */
+.sweet-print {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  border-radius: 4%;
+}
+
+/* A few scans have pinholes in the white line at the heart tip.
+   Back that part of the join with paper underneath the original ink. */
+.sweet-print[data-left]::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  top: 91%;
+  width: 4%;
+  height: 4%;
+  background: #fffaf2;
+}
+
+.sweet-print-art {
+  position: absolute;
+  inset: 0;
+  transform-origin: top left;
+  transform: var(--print-transform);
+  pointer-events: none;
+}
+
+.sweet-print-art > img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  max-width: none;
+  pointer-events: none;
+}
+
+.heart-print {
+  display: none;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .sweet-print {
+    --join-delay: calc(120ms + clamp(0, var(--sweet-index, 0), 5) * 65ms);
+  }
+
+  .sweet-print[data-right] {
+    transform-origin: left center;
+    animation: heart-join 250ms var(--join-delay) cubic-bezier(.38, 0, .24, 1) backwards;
+  }
+
+  .heart-print {
+    display: block;
+    animation: printed-beat 3s calc(var(--join-delay) + 285ms) infinite;
+  }
+
+  /* Each half scales about the same seam. The left edge shares the
+     previous card's timing, including in chains with two matches. */
+  .heart-print-left {
+    --join-delay: calc(120ms + clamp(0, var(--sweet-index, 0) - 1, 5) * 65ms);
+    transform-origin: var(--left-seam);
+    clip-path: polygon(0 75%, 6% 69%, 12% 68%, 17% 70%, 20% 74%, 20% 82%, 17% 87%, 11% 91%, 0 96%);
+  }
+
+  .heart-print-right {
+    transform-origin: var(--right-seam);
+    clip-path: polygon(100% 75%, 94% 69%, 88% 68%, 83% 70%, 80% 74%, 80% 82%, 83% 87%, 89% 91%, 100% 96%);
+  }
+}
+
+@keyframes heart-join {
+  from { transform: scaleX(.945); }
+  to { transform: scaleX(1); }
+}
+
+@keyframes printed-beat {
+  0%, 27%, 100% { opacity: 0; transform: scale(1); }
+  3%, 23% { opacity: 1; }
+  7% { transform: scale(1.06); }
+  13% { transform: scale(1); }
+  18% { transform: scale(1.035); }
+}

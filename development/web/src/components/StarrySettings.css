@@ -1,0 +1,350 @@
+/* Keep the settings popover attached to the toolbar, including the trail's pause menu. */
+:root .cottage-app .settings-window.starry {
+  --ink: #fff6dd;
+  --muted: #d5d1f8;
+  --gold: #ffcf55;
+  --line: #595582;
+  --line-strong: #928ac2;
+  --field-bg: #191631;
+  --control-bg: #383460;
+  --surface: #272341;
+  --success: #52d9ad;
+  --danger: #ffafc1;
+  color-scheme: dark;
+  color: var(--ink);
+  background: #282549;
+  font: 600 19px/1.15 Fredoka, sans-serif;
+  text-align: left;
+  text-transform: none;
+  text-shadow: none;
+  letter-spacing: normal;
+  width: min(460px, 100vw - 28px);
+  padding: 4px;
+  gap: 0;
+  display: flex;
+  flex-direction: column;
+  border: 4px solid #19132d;
+  border-radius: 22px;
+  box-shadow: inset 0 0 0 3px #8b83bc, 0 5px #171227, 0 14px 26px #200e2670;
+  overflow: hidden;
+  pointer-events: auto;
+}
+:root .cottage-app .trail-pause .settings-window.starry {
+  box-shadow: inset 0 0 0 3px #8b83bc, 0 5px #171227, 0 0 0 100vmax #100929b3;
+}
+.starry button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 42px;
+  border: 2px solid #15122f;
+  border-radius: 9px;
+  background: linear-gradient(#555084, #403969);
+  box-shadow: 0 3px #16112e, inset 0 2px #918aba;
+  color: var(--ink);
+  padding: 6px 10px;
+  font: 600 17px/1.08 Fredoka, sans-serif;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  cursor: pointer;
+}
+.starry button:enabled:hover { filter: brightness(1.14); }
+.starry button:enabled:active { translate: 0 2px; }
+.starry :is(button,input,select):focus-visible { outline: 3px solid #8aeaff; outline-offset: 1px; }
+.starry button:disabled { opacity: .65; cursor: default; }
+.starry :is(.cheat-grid, .save-actions) button:disabled {
+  color: #e1daf9;
+  background: #403b60;
+  box-shadow: none;
+  border-color: var(--line);
+}
+.starry-sky {
+  flex: none;
+  position: relative;
+  height: 99px;
+  border-radius: 14px 14px 0 0;
+  background: linear-gradient(90deg,#191434bd,transparent 60%), url(../campaign/art/hills-wide-night.webp) center 60% / cover;
+  image-rendering: pixelated;
+}
+.starry-sky::after {
+  content: "";
+  position: absolute;
+  width: 74px;
+  height: 37px;
+  bottom: 13px;
+  right: 20%;
+  background: url(../campaign/art/kirby.webp) 28.5714% 0 / 800% 800%;
+}
+.starry-sky strong {
+  display: flex;
+  position: absolute;
+  align-items: center;
+  top: 22px;
+  left: 17px;
+  gap: 10px;
+  font: 700 35px/1.15 Fredoka, sans-serif;
+  color: #fffde7;
+  paint-order: stroke fill;
+  -webkit-text-stroke: 4px #2a143d;
+  text-shadow: 0 3px #271335;
+}
+.starry-sky .charm { image-rendering: auto; width: 41px; height: 41px; }
+.starry .starry-close {
+  position: absolute;
+  right: 11px;
+  top: 11px;
+  width: 39px;
+  min-height: 39px;
+  border-radius: 50%;
+  padding: 0 0 3px;
+  font: 900 26px/1 Nunito, sans-serif;
+}
+.starry-tabs {
+  display: flex;
+  gap: 4px;
+  background: #1a1735;
+  padding: 6px;
+}
+.starry-tabs button {
+  flex: 1;
+  font-size: 18px;
+  border: 0;
+  border-radius: 7px;
+  color: #ddd8ff;
+  background: transparent;
+  box-shadow: none;
+  min-height: 38px;
+}
+.starry .starry-tabs button[aria-pressed=true],
+.starry-pair button[aria-pressed=true],
+.starry .starry-give button:first-child:enabled,
+.starry .save-actions .cheat-save-button:enabled {
+  color: #40213b;
+  background: linear-gradient(#ffe797, #ffbd38);
+  box-shadow: inset 0 3px #fff8ba, 0 3px #ab5931;
+}
+.starry-body {
+  min-height: 0;
+  padding: 0 24px 10px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-color: #8b83bc #252042;
+  scrollbar-width: thin;
+  border-radius: 0 0 15px 15px;
+}
+.starry-row { padding: 17px 0; border-bottom: 2px solid var(--line); }
+.starry-line, .starry-title, .starry-pair, .starry-step, .starry-toggle {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.starry .starry-line, .starry-step { justify-content: space-between; }
+.starry .starry-title { font: 640 21px/1.15 Fredoka, sans-serif; text-align: left; }
+.starry-title .souvenir-pin { width: 36px; }
+.starry-pair { margin-top: 10px; gap: 8px; }
+.starry-pair button { flex: 1; }
+.starry-pair button[aria-pressed=true]::before {
+  content: "";
+  flex: none;
+  width: 16px;
+  height: 9px;
+  border: solid currentColor;
+  border-width: 0 0 4px 4px;
+  transform: translateY(-2px) rotate(-45deg);
+}
+.starry p { margin: 12px 0 0; color: var(--muted); font: 750 15px/1.35 Nunito, sans-serif; }
+.starry-step {
+  width: 46%;
+  gap: 0;
+  background: var(--field-bg);
+  border: 2px solid #4c4876;
+  border-radius: 9px;
+  color: var(--gold);
+}
+.starry :is(.starry-switch,.starry-sound button,.starry-step button,.starry-link,.starry-debug) {
+  min-height: 36px;
+  background: none;
+  padding: 0;
+  box-shadow: none;
+  border: 0;
+}
+.starry .starry-step button { width: 38px; font-size: 27px; color: inherit; }
+.starry .starry-switch { width: 100%; }
+.starry kbd, .starry-trainer strong small {
+  font: 900 13px Nunito, sans-serif;
+  color: var(--muted);
+  border: 2px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+}
+.starry-toggle {
+  flex: none;
+  width: 84px;
+  padding: 3px 8px 3px 3px;
+  gap: 8px;
+  background: #171432;
+  color: var(--muted);
+  border: 2px solid #565182;
+  border-radius: 30px;
+  font-size: 16px;
+}
+.starry-toggle::before {
+  content: "";
+  width: 26px;
+  height: 26px;
+  border: 2px solid #15122f;
+  border-radius: 50%;
+  background: linear-gradient(white,#ffeba8);
+}
+[aria-pressed=true] .starry-toggle {
+  flex-direction: row-reverse;
+  padding: 3px 3px 3px 8px;
+  color: white;
+  background: #116962;
+  border-color: #6adebf;
+}
+.starry .starry-sound { border: 0; padding-bottom: 6px; }
+.starry-sound .music-glyph { width: 32px; }
+.starry-sound input {
+  appearance: none;
+  flex: 1;
+  min-width: 0;
+  margin: 0 6px;
+  height: 32px;
+  background: linear-gradient(to right,var(--gold) var(--volume),#15122e var(--volume)) center / 100% 9px no-repeat;
+  cursor: pointer;
+}
+.starry-sound input:disabled { opacity: .5; }
+.starry-sound input::-webkit-slider-thumb {
+  appearance: none;
+  width: 28px;
+  height: 28px;
+  background: url(../score-star.webp) center/contain no-repeat;
+}
+.starry-sound input::-moz-range-thumb {
+  width: 28px;
+  height: 28px;
+  border: 0;
+  background: url(../score-star.webp) center/contain no-repeat;
+}
+.starry-sound output { font-size: 17px; min-width: 43px; text-align: right; }
+.starry .starry-debug { color: var(--muted); font-size: 14px; margin: 0 auto; min-height: 28px; }
+.starry .starry-debug[aria-pressed=true] { color: var(--gold); }
+
+/* Shared trainer controls and the paged card picker. */
+.starry:where([data-page=trainer]) .starry-sky { height: 78px; background-position: center 55%; }
+.starry:where([data-page=trainer]) .starry-sky::after { bottom: 4px; }
+.starry:where([data-page=trainer]) .starry-sky strong { top: 12px; }
+.starry-trainer, .starry .save-editor {
+  display: grid;
+  grid-template-columns: minmax(0,1fr);
+  gap: 14px;
+  padding: 13px 0 8px;
+}
+.starry .starry-trainer .starry-switch { padding-bottom: 12px; border-bottom: 2px solid var(--line); }
+.starry .cheat-field { min-width: 0; grid-template-columns: minmax(0,1fr); }
+.starry .starry-player { align-items: center; grid-template-columns: 25% minmax(0,1fr); }
+.starry .cheat-field span { text-transform: none; color: var(--ink); font: 600 16px Fredoka, sans-serif; }
+.starry select, .starry input:is([type=number],[type=search]) {
+  font: 600 16px Fredoka, sans-serif;
+  background: var(--field-bg);
+  color: var(--ink);
+  min-width: 0;
+  width: 100%;
+  height: 42px;
+  border: 2px solid var(--line);
+  border-radius: 9px;
+  padding: 0 9px;
+}
+.starry select { cursor: pointer; text-overflow: ellipsis; }
+.starry .cheat-row { grid-template-columns: minmax(0,1fr) 108px; }
+.starry-ingredient { position: relative; }
+.starry-ingredient img { position: absolute; top: 6px; left: 7px; width: 31px; pointer-events: none; }
+.starry .starry-ingredient select { padding-left: 43px; }
+.starry-trainer .starry-step { width: 100%; }
+.starry .starry-step input[type=number] { appearance: textfield; text-align: center; border: 0; padding: 0; height: 38px; }
+.starry-step input::-webkit-inner-spin-button { appearance: none; }
+.starry .cheat-grid button { font-size: 16px; padding: 6px; }
+.starry .starry-link { color: var(--gold); }
+.starry-trainer .cheat-catalog { grid-template-columns: minmax(0,1fr); padding: 0; }
+.starry-trainer[data-view=main] .cheat-catalog { border-block: 2px solid var(--line); padding: 6px 0 13px; }
+.starry .cheat-recipe-grid {
+  grid-template-columns: repeat(3,minmax(0,1fr));
+  max-height: none;
+  overflow: visible;
+  padding: 0;
+  gap: 14px 9px;
+}
+.starry [data-view=main] .cheat-recipe-grid { grid-template-columns: repeat(4,minmax(0,1fr)); }
+.starry .cheat-recipe-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-start;
+  background: none;
+  box-shadow: none;
+  border: 0;
+  padding: 0;
+}
+.starry .cheat-recipe-card img { width: min(100%,95px); height: auto; aspect-ratio: 1; }
+.starry .cheat-recipe-card span { font: 600 13px/1.12 Fredoka, sans-serif; }
+.starry .cheat-recipe-card:enabled:hover img { transform: translateY(-2px); }
+.starry .cheat-remove-zone { background: var(--field-bg); }
+.starry [type=search]::placeholder { color: var(--muted); }
+.starry .save-editor { font: 600 18px/1.25 Fredoka, sans-serif; }
+.starry-progress { display: grid; gap: 12px; border-bottom: 2px solid var(--line); padding-bottom: 16px; }
+.starry-progress progress {
+  display: block;
+  width: 100%;
+  height: 12px;
+  appearance: none;
+  background: var(--field-bg);
+  border: 2px solid #15122f;
+  border-radius: 12px;
+  overflow: hidden;
+}
+.starry-progress progress::-webkit-progress-bar { background: var(--field-bg); }
+.starry-progress progress::-webkit-progress-value { background: var(--gold); }
+.starry-progress progress::-moz-progress-bar { background: var(--gold); }
+.starry .save-world label { border-radius: 7px; font: 800 14px/1.25 Nunito, sans-serif; }
+.starry .save-editor small { color: var(--muted); font: 750 14px/1.35 Nunito, sans-serif; }
+.starry .save-goals { height: clamp(146px,100dvh - 450px,354px); }
+.starry .save-confirm { color: var(--danger); }
+.starry .save-goal-tools button { font-size: 14px; }
+
+@media(max-width: 470px) {
+  .starry-body { padding-inline: 13px; }
+  .starry .starry-title, .starry-step, .starry-trainer strong { font-size: 17px; }
+  .starry .starry-title, .starry-pair, .starry-line { gap: 6px; }
+  .starry-title .souvenir-pin, .starry-sound .music-glyph { width: 28px; }
+  .starry .starry-tabs button, .starry .starry-pair button, .starry .cheat-grid button { font-size: 15px; padding: 5px; }
+  .starry .starry-pair button { min-height: 46px; }
+  .starry .cheat-row { grid-template-columns: minmax(0,1fr) 92px; gap: 6px; }
+  .starry .starry-ingredient select { padding-left: 34px; font-size: 14px; }
+  .starry-ingredient img { width: 23px; top: 9px; }
+  .starry .starry-step button { width: 30px; }
+  .starry-sky::after { right: 16%; }
+}
+@media(max-width: 365px) {
+  .starry .cheat-row { grid-template-columns: minmax(0,1fr); }
+  .starry .starry-pair button[aria-pressed=true]::before, .starry kbd { display: none; }
+  .starry .starry-pair button { font-size: 14px; }
+  .starry-sky strong { font-size: 29px; }
+}
+@media(max-height: 740px) {
+  .starry .starry-sky { height: 70px; background-position: center 54%; }
+  .starry .starry-sky strong { top: 12px; font-size: 30px; }
+  .starry .starry-sky::after { bottom: 2px; }
+  .starry-row { padding: 11px 0; }
+  .starry-trainer { gap: 10px; }
+}
+@media(max-height: 530px) {
+  .starry .starry-sky { height: 48px; background-position: center 50%; }
+  .starry .starry-sky strong { font-size: 23px; top: 5px; left: 8px; }
+  .starry .starry-sky .charm { width: 31px; height: 31px; }
+  .starry .starry-close { top: 2px; right: 5px; }
+  .starry .starry-tabs button { min-height: 31px; font-size: 15px; }
+  .starry .starry-sky::after { display: none; }
+}

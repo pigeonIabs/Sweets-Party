@@ -1,0 +1,409 @@
+/* Enamel music keys and a song slip on the front of the mantel. */
+.music-glyph {
+  flex:none;
+  display:block;
+  width:1.45em;
+  aspect-ratio:1;
+  background:url(../cottage/art/music-day.webp) var(--slot,0%) 50% / 600% 100% no-repeat;
+  pointer-events:none;
+}
+[data-theme=night] .music-glyph { background-image:url(../cottage/art/music-night.webp); }
+.music-skip { --slot:20%; }
+.music-previous { transform:scaleX(-1); }
+.music-play { --slot:40%; }
+.music-pause { --slot:60%; }
+.music-speaker { --slot:80%; }
+.music-muted { --slot:100%; }
+.sfx-settings__mute .music-glyph { width:20px; }
+
+:root .jukebox {
+  --key:clamp(40px,min(4.32vw,7.9dvh),80px);
+  --brass:#ffca72;
+  --rim:#592332;
+  --cabinet:#86392f;
+  --base:#50212b;
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  margin:0;
+  padding:0;
+  overflow:hidden;
+  border:none;
+  border-radius:0;
+  color:var(--ticket-text);
+  background:transparent;
+}
+:root[data-theme=night] .jukebox {
+  --brass:#e6a77d;
+  --rim:#29162d;
+  --cabinet:#632942;
+  --base:#301a36;
+}
+.jukebox::backdrop { background:transparent; }
+:root body:has(.jukebox[open]) { overflow:hidden; }
+.jukebox .jukebox-back {
+  position:absolute;
+  z-index:1;
+  top:max(12px,2.3dvh,env(safe-area-inset-top));
+  left:max(var(--gutter),env(safe-area-inset-left));
+  font-size:clamp(16px,1.43vw,28px);
+}
+.music-back {
+  display:block;
+  width:1em;
+  aspect-ratio:1;
+  background:url(../cottage/art/charms-day.webp) 50% 50% / 900% 100%;
+}
+[data-theme=night] .music-back { background-image:url(../cottage/art/charms-night.webp); }
+.jukebox-controls { transition:opacity .19s; }
+.jukebox[data-arrived=false] .jukebox-controls { opacity:0; pointer-events:none; }
+.jukebox-key {
+  position:absolute;
+  padding:0;
+  border:none;
+  margin:0;
+  transform:translate(-50%,-50%);
+  border-radius:clamp(2px,.65vw,12px);
+  background:transparent;
+  touch-action:manipulation;
+  cursor:pointer;
+  transition:box-shadow .11s, background-color .11s;
+}
+.jukebox-track {
+  top:var(--track-y);
+  left:var(--track-x);
+  width:var(--track-w);
+  height:var(--track-h);
+}
+.jukebox-mode {
+  top:var(--mode-y);
+  left:var(--mode-x);
+  width:var(--mode-w);
+  height:var(--mode-h);
+}
+.jukebox-key::before {
+  content:"";
+  position:absolute;
+  width:max(100%,100px);
+  height:max(100%,min(8.5vw,36px));
+  top:50%;
+  left:50%;
+  transform:translate(-50%,-50%);
+}
+.jukebox-key:hover, .jukebox-key:focus-visible {
+  background-color:#fff0c521;
+  box-shadow:0 0 0 2px #fff7bc,0 0 .9em #ffca46ab,inset 0 3px #fff5de7a;
+}
+.jukebox-key:active {
+  background-color:#7a213b22;
+  box-shadow:inset 0 .27em .56em #692936a6;
+}
+.jukebox :is(button,input):focus-visible {
+  outline:3px solid #fff;
+  outline-offset:4px;
+  filter:drop-shadow(0 0 3px var(--rim));
+}
+.jukebox-console {
+  --gap:clamp(9px,1.27vw,24px);
+  position:absolute;
+  left:50%;
+  top:calc(var(--deck-bottom) + min(3dvh,2.1vw));
+  transform:translateX(-50%);
+  width:min(93vw,148dvh,1600px);
+  display:grid;
+  align-items:center;
+  grid-template-columns:minmax(0,1fr) auto minmax(11em,25%);
+  gap:var(--gap);
+  padding:calc(var(--key)*.196) var(--gap) calc(var(--key)*.231);
+  font:650 clamp(15px,min(1.58vw,2.85dvh),31px)/1.12 Fredoka,sans-serif;
+  border:2px solid var(--rim);
+  border-top-color:var(--brass);
+  border-radius:7px;
+  background:linear-gradient(#ffdb9138,transparent 18%,#52102c30 93%),var(--cabinet);
+  box-shadow:inset 0 0 0 2px #ffcb7952,0 .23em var(--base),0 .52em .52em #360d275e;
+}
+.song-slip {
+  padding:.2em .68em .2em .25em;
+  color:var(--ticket-text);
+  background:var(--paper-face);
+  border:2px solid var(--base);
+  box-shadow:0 1px #ffc490,inset 0 .14em .23em #5f29263d;
+  border-radius:3px;
+  min-height:var(--key);
+  display:flex;
+  gap:.64em;
+  align-items:center;
+  font:inherit;
+  text-align:left;
+}
+.song-slip img {
+  width:calc(.76*var(--key));
+  height:calc(.76*var(--key));
+  transform:rotate(-3deg);
+  box-shadow:0 1px 3px #4414247d;
+}
+.song-slip span, .songbook button span { display:grid; gap:.17em; }
+.song-slip strong, .songbook strong { font-weight:620; }
+.song-slip small, .songbook small {
+  font:800 clamp(12px,.72em,20px)/1.12 Nunito,sans-serif;
+  opacity:.84;
+}
+.song-slip:hover { filter:brightness(1.07); }
+.song-index {
+  flex:none;
+  margin-left:auto;
+  width:.82em;
+  height:.71em;
+  background:repeating-linear-gradient(currentColor 0 21%, transparent 21% 40%);
+}
+.music-transport, .music-level { display:flex; align-items:center; gap:calc(.57*var(--gap)); }
+.jukebox-console button.room-ticket {
+  padding:0;
+  flex:none;
+  width:var(--key);
+  height:calc(.94*var(--key));
+  font-size:calc(.45*var(--key));
+  border-radius:.18em;
+  --drop:.12em;
+}
+.music-level {
+  color:#fff3cb;
+  gap:calc(.63*var(--gap));
+  text-shadow:0 2px var(--base);
+}
+.music-level output { font-size:.89em; font-variant-numeric:tabular-nums; min-width:3.06em; text-align:right; }
+.music-level input {
+  --rail:linear-gradient(90deg,#ffce62 var(--volume),var(--rim) var(--volume));
+  appearance:none;
+  width:100%;
+  min-width:0;
+  height:var(--key);
+  margin:0;
+  background:none;
+  cursor:pointer;
+}
+.music-level input::-webkit-slider-runnable-track {
+  height:8px;
+  background:var(--rail);
+  box-shadow:0 1px #ffdc8b8a,inset 0 2px #49223b42;
+}
+.music-level input::-moz-range-track {
+  height:8px;
+  background:var(--rail);
+  box-shadow:0 1px #ffdc8b8a,inset 0 2px #49223b42;
+}
+.music-level input::-webkit-slider-thumb {
+  appearance:none;
+  width:16px;
+  height:26px;
+  margin-top:-9px;
+  background:linear-gradient(#fff9d8 39%,var(--brass) 42% 55%,#ffe6ad 57%);
+  border:2px solid var(--base);
+  border-radius:2px;
+  box-shadow:0 2px var(--rim);
+}
+.music-level input::-moz-range-thumb {
+  width:14px;
+  height:24px;
+  background:linear-gradient(#fff9d8 39%,var(--brass) 42% 55%,#ffe6ad 57%);
+  border:2px solid var(--base);
+  border-radius:2px;
+  box-shadow:0 2px var(--rim);
+}
+
+.jukebox:has(.songbook[open]) > :is(.jukebox-back,.jukebox-controls) { visibility:hidden; }
+.songbook {
+  --page:#fff4d9;
+  --rule:#e1b687;
+  --pressed:#ffdb96;
+  --berry:#ad274e;
+  --line:#7c3d31;
+  max-width:none;
+  width:min(94vw,78em);
+  max-height:92dvh;
+  overflow:auto;
+  margin:auto;
+  padding:0;
+  color:var(--ticket-text);
+  border:3px solid var(--line);
+  border-radius:5px;
+  background:var(--page);
+  box-shadow:0 2px var(--rule),0 4px var(--page),0 8px var(--line),0 9px var(--brass),0 1em 3em #250e2a88;
+  font:600 clamp(15px,min(1.38vw,2.77dvh),27px)/1.17 Fredoka,sans-serif;
+  scrollbar-color:var(--line) var(--page);
+}
+[data-theme=night] .songbook {
+  --page:#332f51;
+  --rule:#72618a;
+  --pressed:#5a486d;
+  --berry:#ff99ac;
+  --line:#1e1535;
+}
+.songbook::backdrop { background:#3113248a; backdrop-filter:blur(4px); }
+.songbook-pages {
+  background:linear-gradient(0deg,#a744261c,transparent 14%),
+    linear-gradient(90deg,#bf692322,transparent 1.4%,transparent 98.6%,#bf692322);
+}
+.songbook header,.songbook h2,.songbook h3 { display:flex; gap:.63em; align-items:center; margin:0; }
+.songbook header {
+  position:sticky;
+  z-index:1;
+  top:0;
+  justify-content:space-between;
+  background:linear-gradient(180deg,#fff1c51f,transparent 25%,#510d2c38 96%),var(--cabinet);
+  color:#fff4cf;
+  border-bottom:3px double var(--brass);
+  box-shadow:0 .2em .42em #46173330;
+  padding:.75em 1.15em;
+}
+.songbook h2 { font-size:1.35em; font-weight:650; gap:.36em; text-shadow:0 .1em var(--base); }
+.songbook header button { font-size:1em; }
+.songbook-index { display:none; }
+.songbook-records { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); }
+.songbook-records section { padding:1.2em 1.16em; }
+.songbook-records section + section {
+  border-left:1px solid var(--rule);
+  box-shadow:inset .9em 0 .85em -.92em #53221b66, -.8em 0 .74em -.83em #6b222a51;
+}
+.songbook h3 {
+  min-height:4.15em;
+  padding-bottom:.73em;
+  font-size:1.11em;
+  font-weight:650;
+}
+.songbook h3 img { width:3.3em; box-shadow:0 .12em .22em #2b0e2352; transform:rotate(-4deg); }
+.songbook section:nth-child(2) h3 img { transform:rotate(4deg); }
+.songbook-records button {
+  position:relative;
+  display:flex;
+  align-items:baseline;
+  gap:.57em;
+  padding:.65em .4em;
+  width:100%;
+  border:none;
+  border-top:1px solid var(--rule);
+  background:none;
+  font:inherit;
+  color:inherit;
+  text-align:left;
+  scroll-margin-block:6em 1em;
+}
+.songbook-records b {
+  flex:none;
+  color:var(--berry);
+  font-size:.91em;
+  font-variant-numeric:tabular-nums;
+}
+.songbook-records button .music-glyph { margin-left:auto; align-self:center; }
+.songbook-records button[aria-current=true] { background:var(--pressed); box-shadow:inset .19em 0 var(--berry); }
+.songbook-records button:hover { color:var(--berry); }
+.songbook button:focus-visible { outline:3px solid var(--berry); outline-offset:1px; z-index:1; }
+.songbook-records section:focus-visible { outline:2px solid var(--berry); outline-offset:-3px; }
+
+@media (max-width:1099px) {
+  .songbook header { flex-wrap:wrap; gap:.53em; padding:.55em .82em 0; }
+  .songbook-index {
+    flex:1 0 100%;
+    display:grid;
+    grid-template-columns:1fr 1fr 1fr 1.55fr;
+    border-top:1px solid var(--brass);
+  }
+  .songbook-index button {
+    border:0;
+    background:none;
+    color:inherit;
+    font:inherit;
+    padding:.56em 0 .63em;
+    white-space:nowrap;
+  }
+  .songbook-index button + button { border-left:1px solid var(--brass); }
+  .songbook-index button:is(:hover,:focus-visible,:active) {
+    outline:none;
+    color:var(--base);
+    background:var(--brass);
+  }
+  .songbook-records section, .songbook-records button { scroll-margin-top:6.7em; }
+}
+@media (min-width:796px) and (max-width:1099px) {
+  .songbook-records { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .songbook-records section:nth-child(3) { border-left:none; box-shadow:none; }
+  .songbook-records section:nth-child(n+3) { border-top:2px dashed var(--rule); }
+}
+@media (max-width:795px) {
+  .songbook { width:min(93vw,30em); }
+  .songbook-records { grid-template-columns:1fr; }
+  .songbook-records section + section { border:none; border-top:2px dashed var(--rule); box-shadow:none; }
+}
+@media (max-width:699px) and (min-height:510px) {
+  .jukebox-console {
+    width:min(93vw,460px);
+    grid-template-columns:auto minmax(0,1fr);
+    gap:12px;
+    top:calc(var(--deck-bottom) + min(6dvh,10vw));
+    padding:10px;
+  }
+  .song-slip { grid-column:1/-1; }
+  .music-level { gap:6px; }
+}
+@media (max-width:385px) {
+  .jukebox-console { --gap:8px; padding:8px; gap:9px; }
+  .music-level output { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden; }
+}
+@media (max-height:509px) {
+  .jukebox-console {
+    --key:clamp(32px,6vw,40px);
+    --gap:9px;
+    grid-template-columns:minmax(0,1fr) auto minmax(8.1em,24%);
+    width:96vw;
+    gap:8px;
+    padding:5px 8px 7px;
+    font-size:14px;
+    top:auto;
+    bottom:max(10px,env(safe-area-inset-bottom));
+  }
+  .jukebox .jukebox-back { top:9px; left:9px; padding:.42em .57em; font-size:14px; }
+  .music-level output { font-size:.8em; }
+  .song-slip { padding:.23em .33em; gap:.4em; }
+}
+@media (max-width:670px) and (max-height:509px) {
+  .song-slip img,.song-slip small,.song-index,.music-level output { display:none; }
+  .jukebox-console { grid-template-columns:minmax(0,1fr) auto minmax(6.5em,21%); font-size:13px; }
+}
+@media (max-width:505px) and (max-height:509px) {
+  .jukebox-console { grid-template-columns:auto minmax(0,1fr); gap:5px; }
+  .song-slip { grid-column:1/-1; min-height:24px; justify-content:center; }
+  .song-slip strong { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+}
+@media (max-width:505px) and (400px <= height < 510px) {
+  .jukebox-console { top:calc(var(--deck-bottom) + 4vw); bottom:auto; }
+}
+@media (prefers-reduced-motion:reduce) {
+  .jukebox *, .songbook * { transition:none !important; }
+}
+
+/* A readable pair of keys if the browser cannot make the WebGL room. */
+.jukebox[data-flat] {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  overflow:auto;
+  background:var(--paper-face);
+}
+.jukebox[data-flat] .jukebox-controls { display:grid; justify-items:center; gap:2em; }
+.jukebox[data-flat] .jukebox-face { display:flex; flex-wrap:wrap; gap:1.2em; justify-content:center; }
+.jukebox[data-flat] .jukebox-console,
+.jukebox[data-flat] .jukebox-key { position:static; transform:none; }
+.jukebox[data-flat] .jukebox-key {
+  padding:.65em 1.1em;
+  width:auto;
+  height:auto;
+  border:3px solid var(--brass);
+  background:var(--jam);
+  color:#fff;
+  font:650 1.1em Fredoka,sans-serif;
+}
+.jukebox[data-flat] .jukebox-key::before { content:none; }

@@ -1,0 +1,149 @@
+.recipe-finish-layer {
+  position: fixed;
+  inset: 0;
+  z-index: 9000;
+  pointer-events: none;
+}
+
+.recipe-finish {
+  --finish-gold: #bc8422;
+  --finish-outline: #fff8e9;
+  --finish-duration: 1040ms;
+  position: absolute;
+  pointer-events: none;
+}
+
+:root[data-theme="night"] .recipe-finish {
+  --finish-gold: #f2c667;
+  --finish-outline: #ffeac4;
+}
+
+.recipe-finish__art {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: fill;
+  animation: recipe-finish-serve 540ms ease-in-out both;
+}
+
+.recipe-finish__points {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  grid-template: 100% / 100%;
+  place-items: center;
+  animation: recipe-finish-points var(--finish-duration) ease-in-out both;
+}
+
+.recipe-finish__points svg {
+  overflow: visible;
+  stroke: var(--finish-outline);
+  stroke-width: 10;
+  filter: drop-shadow(0 2px 1px #321a154d);
+  animation: recipe-finish-turn var(--finish-duration) both;
+}
+
+.recipe-finish__plus {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: recipe-finish-plus 190ms cubic-bezier(.2, 1.65, .45, 1) 135ms both;
+}
+
+.recipe-finish__star {
+  position: absolute;
+  left: calc(50% - var(--finish-star-size) / 2);
+  top: calc(50% - var(--finish-star-size) / 2);
+  width: var(--finish-star-size);
+  height: var(--finish-star-size);
+  color: var(--finish-gold);
+  animation: recipe-finish-star 510ms ease-out calc(360ms + var(--finish-delay)) both;
+}
+
+.conversion-collect-cue {
+  position: absolute;
+  z-index: 6;
+  padding: 0;
+  border-radius: 0;
+  pointer-events: none;
+}
+
+.conversion-collect-cue__surface {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border-radius: 0;
+}
+
+.final-results__medal-glint {
+  --medal-glint-light: #fff8dc95;
+  --medal-glint-edge: #fff8dc45;
+  position: absolute;
+  inset: 6%;
+  z-index: 1;
+  overflow: hidden;
+  pointer-events: none;
+  mask: var(--medal-glint-art) center / contain no-repeat;
+  -webkit-mask: var(--medal-glint-art) center / contain no-repeat;
+}
+
+:root[data-theme="night"] .final-results__medal-glint {
+  --medal-glint-light: #fff8dcbb;
+  --medal-glint-edge: #fff8dc60;
+}
+
+.final-results__medal-glint > span {
+  position: absolute;
+  inset: -40%;
+  background: linear-gradient(115deg, transparent 38%, #fff8dc00 42%, var(--medal-glint-light) 49%, var(--medal-glint-edge) 52%, transparent 60%);
+  animation: earned-medal-glint 1000ms ease-in-out both;
+}
+
+@keyframes recipe-finish-serve {
+  0%, 8% { opacity: 1; transform: none; }
+  40% { opacity: 1; transform: translateY(-2%) scale(1.025); }
+  100% { opacity: 0; transform: translateY(4%) scale(.82); }
+}
+
+@keyframes recipe-finish-points {
+  0% { transform: translate(var(--score-x), var(--score-y)); translate: 0 0; }
+  16% { translate: 0 -6%; }
+  38% { transform: translate(0, 0); translate: 0 0; }
+  80% { transform: translate(0, 0); opacity: 1; }
+  100% { transform: translateY(-13%); opacity: 0; }
+}
+
+@keyframes recipe-finish-turn {
+  0% { transform: perspective(480px) rotateY(0deg) rotate(0) scale(1); stroke-width: 0; }
+  17% { transform: perspective(480px) rotateY(0deg) rotate(-12deg) scale(1.15); stroke-width: 10; }
+  32% { transform: perspective(480px) rotateY(0deg) rotate(-5deg) scale(1.22); animation-timing-function: ease-in-out; }
+  55% { transform: perspective(480px) rotateY(360deg) rotate(6deg) scale(1.74); }
+  68% { transform: perspective(480px) rotateY(360deg) rotate(-2deg) scale(1.45); }
+  80% { transform: perspective(480px) rotateY(360deg) rotate(0) scale(1.5); animation-timing-function: ease-in; }
+  100% { transform: perspective(480px) rotateY(360deg) rotate(4deg) scale(.6); }
+}
+
+@keyframes recipe-finish-plus {
+  from { opacity: 0; transform: scale(0); }
+  to { opacity: 1; transform: scale(1); }
+}
+
+@keyframes recipe-finish-star {
+  0% { opacity: 0; transform: translate(calc(var(--finish-x) * .36), calc(var(--finish-y) * .36)) scale(.3); }
+  28%, 65% { opacity: 1; }
+  38% { transform: translate(calc(var(--finish-x) * .8), calc(var(--finish-y) * .8)) scale(1.1); }
+  100% { opacity: 0; transform: translate(var(--finish-x), var(--finish-y)) rotate(var(--finish-rotation)) scale(.35); }
+}
+
+@keyframes earned-medal-glint {
+  0% { transform: translateX(-70%); opacity: 0; }
+  15%, 80% { opacity: 1; }
+  100% { transform: translateX(70%); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .recipe-finish-layer,
+  .conversion-collect-cue,
+  .final-results__medal-glint {
+    display: none;
+  }
+}

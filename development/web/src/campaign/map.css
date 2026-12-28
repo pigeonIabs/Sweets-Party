@@ -1,0 +1,289 @@
+/* The moving layer has the exact native bounds of the landscape. */
+.stage-world { --pad-room:0px; touch-action:manipulation; }
+.stage-world:focus { outline:0; }
+.grove-gate { position:absolute; image-rendering:pixelated; pointer-events:none; }
+.stage-select .world-switch button[title]:disabled { cursor:not-allowed; }
+.stage-select .stage-world button.stage-door:disabled { opacity:1; }
+.stage-world[data-upper=true] .stage-door:disabled .stage-cursor { visibility:hidden; }
+.map-bounds { position:absolute; inset:0 0 var(--pad-room); pointer-events:none; }
+.map-motion, .map-motion span {
+  position:absolute;
+  top:0;
+  left:0;
+  pointer-events:none;
+  user-select:none;
+}
+.map-motion { z-index:1; }
+.void-shutter {
+  position:fixed;
+  inset:0;
+  width:100%;
+  height:100dvh;
+  z-index:100;
+  pointer-events:none;
+  image-rendering:pixelated;
+}
+.map-sprite {
+  background:url(./art/kirby.webp) 0 0 / 800% 800% no-repeat;
+  image-rendering:pixelated;
+}
+.map-shadow {
+  background:#442149;
+  opacity:0;
+  clip-path:polygon(0 33%,17% 33%,17% 0,83% 0,83% 33%,100% 33%,100% 67%,83% 67%,83% 100%,17% 100%,17% 67%,0 67%);
+}
+[data-theme=night] .map-shadow { background:#120f39; }
+
+/* Keep the action or padlock above the number, clear of the sprite. */
+.stage-door[data-near=true] .stage-cursor {
+  top:-23.214286%;
+  left:33.333333%;
+  width:33.333333%;
+  height:28.571429%;
+  background:url(./art/door-hint-day.webp) left center / 200% 100% no-repeat;
+  animation-name:map-hint;
+}
+[data-theme=night] .stage-door[data-near=true] .stage-cursor { background-image:url(./art/door-hint-night.webp); }
+.stage-door[data-near=true][data-open=false] .stage-cursor { background-position:right center; }
+@keyframes map-hint { to { translate:0 -12.5%; } }
+
+@media (prefers-reduced-motion:no-preference) {
+  .map-sprite[data-rest=idle] { animation:map-rest 4.8s steps(1,end) infinite; }
+  .map-sprite[data-rest=swim] { animation:map-bob 3.2s steps(1,end) infinite; }
+  @keyframes map-rest {
+    0%,41%,94%,100% { background-position:0 0; }
+    37%,40%,90%,93% { background-position:14.285714% 0; }
+    38%,91% { background-position:28.571429% 0; }
+  }
+  @keyframes map-bob {
+    0%,32%,48%,66%,100% { background-position:0 71.42857%; }
+    14%,78% { background-position:14.285714% 71.42857%; }
+    41% { background-position:28.571429% 71.42857%; }
+    56%,88% { background-position:42.857143% 71.42857%; }
+  }
+}
+
+/* On a keyboard the key legend doubles as a mouse pad. */
+.map-pad {
+  position:absolute;
+  top:var(--top-margin);
+  z-index:2;
+  /* Center the legend between the three map tools and the audio controls. */
+  left:58.4%;
+  translate:-50% 0;
+  display:flex;
+  align-items:center;
+  gap:1.1em;
+  height:var(--control);
+  color:#272253;
+  font:650 clamp(13px,min(1.15vw,2.33dvh),24px)/1.1 Fredoka,sans-serif;
+  white-space:nowrap;
+  user-select:none;
+  -webkit-touch-callout:none;
+}
+[data-theme=night] .map-pad { color:var(--land-ink); }
+[data-theme=night] .map-pad span {
+  text-shadow:1px 1px #241d5b, -1px 1px #241d5b, 1px -1px #241d5b, -1px -1px #241d5b;
+}
+.map-pad > div { display:flex; align-items:center; gap:.24em; }
+.map-pad span { margin-left:.16em; pointer-events:none; }
+.map-pad button {
+  --size:1.9em;
+  display:grid;
+  place-items:center;
+  min-width:var(--size);
+  height:var(--size);
+  padding:0 .37em;
+  font:inherit;
+  color:var(--land-ink);
+  background:var(--land-paper);
+  border:2px solid var(--land-line);
+  border-radius:0;
+  box-shadow:0 2px var(--land-line);
+  touch-action:none;
+  cursor:pointer;
+  user-select:none;
+  -webkit-touch-callout:none;
+  -webkit-tap-highlight-color:transparent;
+}
+.map-pad button > * { pointer-events:none; }
+.map-pad button kbd { font:inherit; }
+.map-pad button b { display:none; }
+.map-pad [data-walk=right] i { rotate:180deg; }
+.map-pad [data-walk=door] i { rotate:90deg; }
+.map-pad button:hover { background:var(--land-tint); }
+.map-pad button:is(:active,[data-held]) {
+  color:var(--land-fg);
+  background:var(--land-button);
+  translate:0 2px;
+  box-shadow:none;
+}
+@media (min-width:1000px) and (max-width:1179px) and (pointer:fine) {
+  .cottage-app[data-view=campaign] .stage-select .stage-tools:has(.rush-map) > button:not(.rush-map) {
+    width:var(--control);
+    padding:0;
+  }
+  .stage-tools:has(.rush-map) > button:not(.rush-map) > span { display:none; }
+  .map-pad { left:54%; }
+}
+@media (max-width:999px), (pointer:coarse) {
+  .stage-world {
+    --pad-size:clamp(44px,6.4dvh,66px);
+    --inset:max(9px,1.6dvh);
+    --pad-room:calc(var(--pad-size) + var(--inset) - 18px);
+  }
+  .map-pad {
+    top:auto;
+    left:max(12px,3vw,env(safe-area-inset-left));
+    right:max(12px,3vw,env(safe-area-inset-right));
+    bottom:var(--inset);
+    height:var(--pad-size);
+    gap:clamp(5px,1vw,12px);
+    translate:none;
+    font-size:clamp(14px,1.92dvh,22px);
+    pointer-events:none;
+  }
+  .map-pad > div { gap:inherit; }
+  .map-pad > div:first-child { margin-right:auto; }
+  .map-pad > div:nth-child(2) { order:3; }
+  .map-pad > div:nth-child(3) { order:2; }
+  .map-pad span, .map-pad kbd { display:none; }
+  .map-pad button {
+    --size:var(--pad-size);
+    padding-inline:.52em;
+    pointer-events:auto;
+  }
+  .map-pad button b { display:block; font:inherit; }
+  .map-pad button small { display:block; margin-top:.08em; font:800 .74em/1 Nunito,sans-serif; }
+  .map-pad i { width:1.32em; height:1.32em; }
+  .map-pad [data-walk=jump] {
+    background:var(--land-button);
+    color:var(--land-fg);
+    min-width:5.48em;
+  }
+  .map-pad [data-walk=jump][data-held] { background:#fff1aa; }
+}
+@media (max-width:355px) {
+  .map-pad { left:7px; right:7px; gap:4px; font-size:13px; }
+  .map-pad button { padding-inline:.34em; min-width:42px; }
+}
+
+/* A common camera keeps doors, landmarks, shadows and the player together. */
+.stage-select[data-world="3"] .stage-world { background:#000; }
+.stage-world .stage-scene, .stage-world .map-motion {
+  translate:0 var(--camera,0px);
+}
+.stage-action .passage-tap { display:none; }
+@media (pointer:coarse) {
+  .stage-action .passage-key { display:none; }
+  .stage-action .passage-tap { display:inline; }
+}
+.stage-select[data-world="3"] .stage-world :is(.stage-land,.map-dial,.map-rift,.map-obstacle) {
+  opacity:var(--city-light,1);
+}
+.stage-world[data-upper=true] .stage-door[inert] { visibility:hidden; }
+.stage-world .void-eyes {
+  position:absolute;
+  pointer-events:none;
+  image-rendering:pixelated;
+  background:#000;
+  opacity:var(--void-light,0);
+  mask-image:linear-gradient(#000 0% 86%, transparent 100%);
+}
+.stage-select[data-world="3"] .map-pad span {
+  color:#e3ffda;
+  text-shadow:1px 1px #06030b,-1px 1px #06030b,1px -1px #06030b,-1px -1px #06030b;
+}
+.stage-world :is(.map-obstacle,.map-rift) {
+  position:absolute;
+  border:0;
+  border-radius:0;
+  margin:0;
+  padding:0;
+  background:none;
+  box-shadow:none;
+  cursor:pointer;
+  touch-action:manipulation;
+}
+.stage-world :is(.map-obstacle,.map-rift):focus-visible {
+  outline:3px dashed var(--land-paper);
+  outline-offset:3px;
+  box-shadow:0 0 0 3px var(--land-line);
+}
+.stage-world .map-detail {
+  position:absolute;
+  pointer-events:none;
+  background:0 0 / 1200% 100% no-repeat;
+}
+.map-detail.map-dial { background-image:url(./art/dial-day.webp); }
+.map-rift .map-detail { inset:0; background-image:url(./art/rift-day.webp); }
+.stage-world .map-rift .boss-direction {
+  position:absolute;
+  right:calc(100% + .75em);
+  top:50%;
+  translate:0 -50%;
+  color:var(--land-button);
+  background:var(--land-paper);
+  border:2px solid var(--land-glint);
+  border-radius:0;
+  box-shadow:0 3px var(--land-line);
+  padding:.38em .62em;
+  font:650 clamp(13px,min(1.4vw,2.6dvh),26px)/1.15 Fredoka,sans-serif;
+  white-space:nowrap;
+  pointer-events:auto;
+}
+.map-rift:hover .boss-direction, .map-rift:focus-visible .boss-direction {
+  color:var(--land-fg);
+  background:var(--land-button);
+}
+@media (max-width:420px) {
+  .stage-world .map-rift .boss-direction { padding:.5em .38em; right:calc(100% + .42em); }
+}
+[data-theme=night] .map-detail.map-dial { background-image:url(./art/dial-night.webp); }
+[data-theme=night] .map-rift .map-detail { background-image:url(./art/rift-night.webp); }
+.map-obstacle span {
+  display:block;
+  width:100%;
+  height:100%;
+  background:center / contain no-repeat;
+}
+.map-obstacle[data-item=peak] span { background-image:url(./art/plug-day.webp); }
+.map-obstacle[data-item=dark] span { background-image:url(./art/seal-day.webp); }
+[data-theme=night] .map-obstacle[data-item=peak] span { background-image:url(./art/plug-night.webp); }
+[data-theme=night] .map-obstacle[data-item=dark] span { background-image:url(./art/seal-night.webp); }
+:is(.map-obstacle,.map-rift):hover span { filter:brightness(1.2); }
+.stage-world .void-return {
+  position:absolute;
+  top:calc(var(--top-margin) + var(--control) + var(--gap) + var(--edge));
+  left:var(--gutter);
+  border:var(--edge) solid var(--land-line);
+  border-radius:0;
+  background:var(--land-paper);
+  color:var(--land-ink);
+  box-shadow:0 var(--edge) var(--land-line);
+  padding:.5em .7em;
+  font:650 clamp(14px,1.12vw,24px)/1 Fredoka,sans-serif;
+  cursor:pointer;
+}
+.void-return:hover { color:var(--land-button); }
+.void-trail {
+  position:absolute;
+  pointer-events:none;
+  background:linear-gradient(135deg,transparent 40%,#91ff63 40% 56%,transparent 56%) left top/50% 2em repeat-y,
+    linear-gradient(225deg,transparent 40%,#91ff63 40% 56%,transparent 56%) right top/50% 2em repeat-y;
+  mask-image:linear-gradient(transparent,#000 12%,#000 88%,transparent);
+  opacity:calc(.73 * var(--city-light,1));
+}
+@media (prefers-reduced-motion:no-preference) {
+  .stage-world[data-motion=true] .map-detail { animation:map-strip 3.6s steps(12,end) infinite; }
+  .stage-world[data-motion=true] .map-dial { animation-duration:12s; }
+  .stage-world[data-motion=true] .map-rift .map-detail { animation-duration:1.2s; }
+  /* 12 full cell widths. Background percentages use the 11-cell travel width. */
+  @keyframes map-strip { to { background-position-x:109.090909%; } }
+  .stage-select[data-world="3"] .stage-world[data-motion=true] .map-obstacle span {
+    animation:dark-levitate 1.5s steps(5,end) infinite alternate;
+  }
+  .stage-world[data-motion=true] .void-trail { animation:trail-rise 1.5s steps(18,end) infinite; }
+  @keyframes dark-levitate { to { translate:0 -16%; } }
+  @keyframes trail-rise { to { background-position:left -2em,right -2em; } }
+}
