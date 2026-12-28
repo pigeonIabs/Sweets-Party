@@ -1,4 +1,4 @@
-﻿* text=auto eol=lf
+* text=auto eol=lf
 *.bat text eol=crlf
 *.ps1 text eol=crlf
 *.wasm binary
@@ -13,6 +13,11 @@
 *.flac binary
 *.wav binary
 *.bin binary
+*.wat linguist-language=WebAssembly linguist-detectable=true
+*.rs linguist-language=Rust linguist-detectable=true
+*.frag linguist-language=GLSL linguist-detectable=true
+*.vert linguist-language=GLSL linguist-detectable=true
 game/host.mjs linguist-generated=true
 game/web/** linguist-generated=true
+game/install-dependencies.ps1 linguist-vendored=true
 package-lock.json linguist-generated=true
