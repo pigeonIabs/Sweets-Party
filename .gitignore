@@ -1,4 +1,4 @@
-/*
+﻿/*
 !/.gitattributes
 !/.gitignore
 !/README.md
@@ -6,9 +6,9 @@
 !/LICENSING.txt
 !/LICENSES/
 !/assets/
-!/data/
 !/web/
+!/window/
 !/host.mjs
-!/HOW TO PLAY.txt
 !/install-dependencies.ps1
 !/launch-game.bat
+!/play-in-browser.bat
