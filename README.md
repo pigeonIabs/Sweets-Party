@@ -1,4 +1,4 @@
-# Kirby's Sweets Party
+# Pink Round Character's Sweets Party
 
 [Download the Windows game](https://github.com/pigeonIabs/Sweets-Party/releases/latest/download/Sweets-Party-Windows.zip). Extract the whole ZIP, open the game folder, and double-click `launch-game.bat`.
 
