@@ -18,7 +18,7 @@ export function RecentActivity(props: { entries: LogEntry[] }) {
         {entries.map((entry, index) => (
           <li className={index === 0 ? "is-latest" : ""} key={entry.id ?? `${entry.title}-${entry.body}-${index}`}>
             <i aria-hidden="true" />
-            <p>{entry.body}</p>
+            <p title={entry.body}>{entry.summary ?? entry.body}</p>
           </li>
         ))}
       </ol>

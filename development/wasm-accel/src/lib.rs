@@ -2193,7 +2193,7 @@ const BARK_NIGHT: [u32; 8] = [
 
 // ZERO-INITIALIZED BSS -> 0 bytes in .wasm binary!
 static mut SNARE_DEPTH: [f32; SNARE_N * SNARE_N] = [0.0; SNARE_N * SNARE_N];
-static mut SNARE_SURF: [i16; SNARE_N * SNARE_N] = [0; SNARE_N * SNARE_N];
+static mut SNARE_SURF: [i32; SNARE_N * SNARE_N] = [0; SNARE_N * SNARE_N];
 
 #[derive(Clone, Copy)]
 struct SamplePre {
@@ -2204,10 +2204,34 @@ struct SamplePre {
     t24: f32,
     flags: u32,
 }
-const MAX_PRE: usize = 512;
+// The current three curves use 952, 872 and 872 samples including the fork.
+// A cache miss must never discard a visible piece of the vine.
+const MAX_PRE: usize = 1024;
 static mut SNARE_PRE: [SamplePre; MAX_PRE] = [SamplePre {
     inv_r: 0.0, s_t25: 0.0, s_t56: 0.0, t21: 0.0, t24: 0.0, flags: 0,
 }; MAX_PRE];
+
+#[no_mangle]
+pub extern "C" fn grove_snare_capacity() -> usize {
+    MAX_PRE
+}
+
+#[inline]
+fn prepare_sample(r: f32, t: f32) -> SamplePre {
+    let mut flags = 0u32;
+    if sin_f32(t * 0.23) > -0.31 { flags |= 1; }
+    if cos_f32(t * 0.13) > 0.2 { flags |= 2; }
+    if sin_f32(t * 0.31) > 0.18 { flags |= 4; }
+    if sin_f32(t * 0.24 + 0.6) > 0.24 { flags |= 8; }
+    SamplePre {
+        inv_r: 1.0 / r,
+        s_t25: 0.13 * sin_f32(t * 0.25),
+        s_t56: 0.033 * sin_f32(t * 0.56),
+        t21: t * 0.21,
+        t24: t * 0.24,
+        flags,
+    }
+}
 
 #[inline(always)]
 fn blend_rgba(dst: u32, r: u32, g: u32, b: u32, a: u32) -> u32 {
@@ -2249,7 +2273,7 @@ pub unsafe extern "C" fn render_grove_snare(
         v128_store(dep_ptr.add(k + 4) as *mut v128, v_m100);
         k += 8;
     }
-    core::ptr::write_bytes(sur_ptr as *mut u8, 0xff, SNARE_N * SNARE_N * 2);
+    core::ptr::write_bytes(sur_ptr, 0xff, SNARE_N * SNARE_N);
 
     let mut min_j = SNARE_N;
     let mut max_j = 0usize;
@@ -2272,7 +2296,7 @@ pub unsafe extern "C" fn render_grove_snare(
         }
         let sr2 = sr * sr;
         let near_heel = sdist < 20.0;
-        let sid = index as i16;
+        let sid = index as i32;
         for j in t0..=t1 {
             let dy = j as f32 - sy;
             let rr = sr2 - dy * dy;
@@ -2300,20 +2324,7 @@ pub unsafe extern "C" fn render_grove_snare(
             let sp = samples_ptr.add(index * 8);
             let r = *sp.add(3);
             if r <= 0.0 { continue; }
-            let t = *sp.add(4);
-            let mut flags = 0u32;
-            if sin_f32(t * 0.23) > -0.31 { flags |= 1; }
-            if cos_f32(t * 0.13) > 0.2 { flags |= 2; }
-            if sin_f32(t * 0.31) > 0.18 { flags |= 4; }
-            if sin_f32(t * 0.24 + 0.6) > 0.24 { flags |= 8; }
-            SNARE_PRE[index] = SamplePre {
-                inv_r: 1.0 / r,
-                s_t25: 0.13 * sin_f32(t * 0.25),
-                s_t56: 0.033 * sin_f32(t * 0.56),
-                t21: t * 0.21,
-                t24: t * 0.24,
-                flags,
-            };
+            SNARE_PRE[index] = prepare_sample(r, *sp.add(4));
         }
 
         let (sh1_r, sh1_g, sh1_b, sh1_a) = if night != 0 { (0x31, 0x0e, 0x35, 0x2f) } else { (0x73, 0x27, 0x11, 0x33) };
@@ -2352,11 +2363,15 @@ pub unsafe extern "C" fn render_grove_snare(
                 if sid < 0 { continue; }
                 let sidu = sid as usize;
                 let sp = samples_ptr.add(sidu * 8);
-                let pre = &SNARE_PRE[sidu];
                 let cx = *sp;
                 let cy = *sp.add(1);
                 let z = *sp.add(2);
                 let t = *sp.add(4);
+                let pre = if sidu < MAX_PRE {
+                    SNARE_PRE[sidu]
+                } else {
+                    prepare_sample(*sp.add(3), t)
+                };
                 let ux = *sp.add(5);
                 let uy = *sp.add(6);
                 let inv_r = pre.inv_r;
@@ -2369,7 +2384,7 @@ pub unsafe extern "C" fn render_grove_snare(
                     + 0.1 * cos_f32(vein * 10.0 + pre.t21)
                     + pre.s_t56;
                 let near = dq >= 0.0;
-                let sid_ge_split = (sid as i32) >= split;
+                let sid_ge_split = sid >= split;
 
                 let boundary = |other: isize| -> bool {
                     if other < 0 || other >= (SNARE_N * SNARE_N) as isize { return true; }
@@ -2378,7 +2393,7 @@ pub unsafe extern "C" fn render_grove_snare(
                     if oid < 0 { return true; }
                     if near && *dep_ptr.add(ou) < 0.0 && dq > 1.0 { return true; }
                     let op = samples_ptr.add((oid as usize) * 8);
-                    let crossing = (t - *op.add(4)).abs() > 42.0 || (sid_ge_split != ((oid as i32) >= split));
+                    let crossing = (t - *op.add(4)).abs() > 42.0 || (sid_ge_split != (oid >= split));
                     crossing && z - *op.add(2) > 2.0
                 };
                 let qi = q as isize;

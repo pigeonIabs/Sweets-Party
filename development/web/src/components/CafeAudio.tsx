@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from "react";
+import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { BOSS_MUSIC, MusicDeck, type BossStage } from "../lib/musicDeck";
 import bossAlbum from "../cottage/art/boss-album.webp";
 import { loopLabel } from "../cottage/songSheet";
@@ -153,7 +153,28 @@ export interface CafeAudioController {
   volume: number;
 }
 
-type SoundSettings = { muted: boolean; volume: number; loop: boolean };
+type SoundSettings = { muted: boolean; volume: number; loop: boolean; voidCombat: boolean };
+type MusicSettings = Pick<CafeAudioController, "muted" | "volume" | "toggleMuted" | "setVolume"> & { voidCombat: boolean };
+const MusicContext = createContext<MusicSettings | null>(null);
+
+// Both controls drive one player. Settings never needs permission to skip a
+// locked track, and changing a level never restarts the current bar of music.
+export function MusicSettingsProvider({ children, voidCombat }: { children: ReactNode; voidCombat: boolean }) {
+  const [muted, setMuted] = useState(readStoredMuted);
+  const [volume, setVolume] = useState(readStoredVolume);
+  const value = useMemo<MusicSettings>(() => ({
+    muted, volume, voidCombat,
+    toggleMuted: () => setMuted(previous => !previous),
+    setVolume: next => setVolume(clampVolume(next)),
+  }), [muted, volume, voidCombat]);
+  return <MusicContext.Provider value={value}>{children}</MusicContext.Provider>;
+}
+
+function useMusicSettings() {
+  const settings = useContext(MusicContext);
+  if (!settings) throw new Error("MusicSettingsProvider is missing.");
+  return settings;
+}
 type Bookmark = { index: number; offset: number; resume: boolean | null };
 
 function mediaAction(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
@@ -219,6 +240,7 @@ function openPlayer(
   function levels(next: SoundSettings) {
     settings = next;
     decks.forEach((deck, index) => {
+      deck.voidCombat = settings.voidCombat;
       deck.muted = settings.muted;
       deck.volume = clampVolume(settings.volume * (index === active ? 1 - mix : mix));
       deck.loop = index === active && (locked || settings.loop);
@@ -389,8 +411,7 @@ function openPlayer(
 }
 
 export function useCafeAudio(arena?: BossStage, locked = !!arena): CafeAudioController {
-  const [muted, setMuted] = useState(readStoredMuted);
-  const [volume, setVolume] = useState(readStoredVolume);
+  const {muted, volume, voidCombat, setVolume, toggleMuted} = useMusicSettings();
   const [loop, setLoop] = useState(readStoredLoop);
   const [index, setIndex] = useState(readStoredTrack);
   const [playing, setPlaying] = useState(false);
@@ -398,11 +419,14 @@ export function useCafeAudio(arena?: BossStage, locked = !!arena): CafeAudioCont
   const [error, setError] = useState("");
   const player = useRef<ReturnType<typeof openPlayer> | null>(null);
   const bookmark = useRef<Bookmark>({ index, offset: 0, resume: null });
-  const settings = useRef({ muted, volume, loop });
+  const settings = useRef({ muted, volume, loop, voidCombat });
 
   useEffect(() => {
-    settings.current = { muted, volume, loop };
+    settings.current = { muted, volume, loop, voidCombat };
     player.current?.levels(settings.current);
+  }, [muted, volume, loop, voidCombat]);
+
+  useEffect(() => {
     writeStorage(STORAGE_KEYS.muted, muted ? "1" : "0");
     writeStorage(STORAGE_KEYS.volume, String(volume));
     writeStorage(STORAGE_KEYS.loop, loop ? "1" : "0");
@@ -419,9 +443,7 @@ export function useCafeAudio(arena?: BossStage, locked = !!arena): CafeAudioCont
   return {
     currentTrack: CAFE_TRACKS[index], currentTrackIndex: index,
     playing, muted, volume, loop, loading, error,
-    setLoop,
-    setVolume: value => setVolume(clampVolume(value)),
-    toggleMuted: () => setMuted(value => !value),
+    setLoop, setVolume, toggleMuted,
     togglePlaying: () => player.current?.toggle(),
     preloadTrack: index => player.current?.preload(index),
     selectTrack: index => { void player.current?.choose(index); },
@@ -436,6 +458,33 @@ export function MusicNote() {
 
 export function SpeakerIcon({ muted }: { muted: boolean }) {
   return <i className={muted ? "music-glyph music-muted" : "music-glyph music-speaker"} aria-hidden="true" />;
+}
+
+type VolumeControl = Pick<MusicSettings, "muted" | "volume" | "toggleMuted" | "setVolume">;
+
+function SoundLevel({music, muted, volume, toggleMuted, setVolume}: VolumeControl & {music?: boolean}) {
+  const label = music ? "music" : "sound effects";
+  const action = (muted ? "Unmute " : "Mute ") + label;
+  const percent = Math.round(volume * 100) + "%";
+  return <div className="starry-row starry-line starry-sound">
+    <button type="button" aria-pressed={muted} className="starry-title"
+      aria-label={action} title={action} onClick={toggleMuted}>
+      <SpeakerIcon muted={muted} /> {music ? "Music" : "Effects"}
+    </button>
+    <input aria-label={music ? "Music volume" : "Sound effects volume"} disabled={muted}
+      max="1" min="0" step={music ? 0.01 : 0.02} type="range" value={volume}
+      style={{ "--volume": percent } as CSSProperties}
+      aria-valuetext={percent} onChange={event => setVolume(event.currentTarget.valueAsNumber)} />
+    <output>{percent}</output>
+  </div>;
+}
+
+export function SoundSettingsControls(effects: VolumeControl) {
+  const music = useMusicSettings();
+  return <>
+    <SoundLevel music {...music} />
+    <SoundLevel {...effects} />
+  </>;
 }
 
 type PlayerProps = {

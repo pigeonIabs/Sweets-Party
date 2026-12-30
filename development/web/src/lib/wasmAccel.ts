@@ -27,6 +27,7 @@ export interface WasmAccelExports {
     pointsPtr: number,
     indicesPtr: number,
   ) => void;
+  grove_snare_capacity?: () => number;
   render_grove_snare: (
     backPtr: number,
     frontPtr: number,

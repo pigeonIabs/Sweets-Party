@@ -64,7 +64,19 @@ export function SpellEffects({ battle, castTime }: { battle: VoidBattle; castTim
   useLayoutEffect(() => {
     const last = previous.current;
     previous.current = { round, result, pivot };
-    if (!kind || !spell || !defending || !enabled || !round || (folding && !pivot)) return;
+    if (!kind || !spell || !defending || !round || (folding && !pivot) || document.hidden) return;
+    // Record hidden turns above, so returning to a tab never repeats a cue.
+    // A restored turn with picks or a result has already played its cast.
+    if (!last && (result || battle.picks>0)) return;
+    if (last && last.round===round && result===last.result && pivot===last.pivot) return;
+    if (folding && (last?.pivot || last?.round !== round)) return;
+    const playCast = () => play(`void-${kind}`, {volume:folding ? .72 : .79});
+    // Keep the cue when motion is reduced, without creating a frame loop or
+    // waiting for a wrist pose. Block and impact cues belong to the HUD.
+    if (!enabled) {
+      if (!result) playCast();
+      return;
+    }
     const stage = canvas.current!;
     const ctx = stage.getContext("2d")!;
     const source = document.querySelector(".void-hud .void-soul");
@@ -74,11 +86,7 @@ export function SpellEffects({ battle, castTime }: { battle: VoidBattle; castTim
     stage.height = Math.ceil(innerHeight/unit);
     ctx.imageSmoothingEnabled=false;
     const list = targets.current;
-    // A reload of an already resolved attack is just a status readout.
-    if (!list.length || (result && !last) || (!last && battle.picks>0)) return;
-    if (last && last.round===round && result===last.result && pivot===last.pivot) return;
-    // Stay still on resume if no market positions have been sampled.
-    if (folding && (last?.pivot || last?.round !== round)) return;
+    if (!list.length) return;
     const hit = result==="hit", stolen = result==="stolen";
     const meter = document.querySelector(".void-health[data-side=hero] .void-meter");
     const target = stolen ? document.querySelector<HTMLElement>(
@@ -103,11 +111,11 @@ export function SpellEffects({ battle, castTime }: { battle: VoidBattle; castTim
       if (t>end || document.hidden || !source?.isConnected) return;
       if (t<0) { frame=requestAnimationFrame(step); return; }
       if (folding) {
-        if (!sounded) { play("void-vortex",{volume:.72}); sounded=true; }
+        if (!sounded) { playCast(); sounded=true; }
         if (onscreen(origin)) draw.collapse(origin,sealed,t,unit,release);
       } else if (!result) {
         const marks = list.filter(item=>item.el.isConnected).map(item=>centre(item.el,unit));
-        if(!sounded && t>release-.04) { play(`void-${kind!}`,{volume:.79}); sounded=true; }
+        if(!sounded && t>release-.04) { playCast(); sounded=true; }
         const active = marks.filter(onscreen);
         if (active.length) {
           const from=centre(source,unit);

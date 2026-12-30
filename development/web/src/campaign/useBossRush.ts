@@ -1,6 +1,6 @@
 import { useCallback, useRef, useState } from "react";
 import {
-  advanceRush, playRush, restoreRush, RUSH_KEY, rushStatus, startRush, type RushSlot,
+  advanceRush, playRush, practiceRush, restoreRush, RUSH_KEY, rushStatus, startRush, type RushSlot,
 } from "../game/bossRush";
 import { stringifySnapshot } from "../game/snapshotJson";
 import type { PlayerProfileUpdate } from "../game/logic";
@@ -49,6 +49,12 @@ export function useBossRush(linked: boolean, seed: () => number, report: (messag
       report(error instanceof Error ? error.message : "Couldn’t update the run.");
       return;
     }
+    // Keep the original raw save for both leaving practice and checking
+    // whether a different tab started a new run while we were practising.
+    if (slot.room.game?.campaign?.rush?.practice) {
+      show({ active: true, raw: view.raw, slot });
+      return;
+    }
     try {
       if (localStorage.getItem(RUSH_KEY) !== view.raw) {
         show({ ...readRush(), notice: "Another tab updated this run. The latest save is ready." });
@@ -58,8 +64,11 @@ export function useBossRush(linked: boolean, seed: () => number, report: (messag
       if (raw !== view.raw) localStorage.setItem(RUSH_KEY, raw);
       show({ active: true, raw, slot });
     } catch {
-      // Don't advance an unsaved board, or throw away a good earlier save.
-      show({ ...view, active: false, notice: "Couldn’t save this move. Free some browser storage and try again." });
+      // A failed Retry can leave an unranked practice board in view. The
+      // last saved knockout is still available even if storage can't be read.
+      const saved = view.slot?.room.game?.campaign?.rush?.practice && view.raw !== null
+        ? restoreRush(view.raw) : view.slot;
+      show({ ...view, slot: saved, active: false, notice: "Couldn’t save this move. Free some browser storage and try again." });
     }
   }, [view, show, report]);
   const start = useCallback((profile: PlayerProfileUpdate) => {
@@ -70,6 +79,9 @@ export function useBossRush(linked: boolean, seed: () => number, report: (messag
     const status = rushStatus(view.slot.room.game!);
     if (status.canResume) commit(slot => status.between ? advanceRush(slot!, seed(), Date.now()) : slot!);
   }, [commit, seed, view]);
+  const practice = useCallback(() => {
+    commit(slot => practiceRush(slot!, Date.now()));
+  }, [commit]);
   const act = useCallback((action: GameAction) => {
     commit(slot => playRush(slot!, action, Date.now()));
   }, [commit]);
@@ -81,5 +93,5 @@ export function useBossRush(linked: boolean, seed: () => number, report: (messag
     });
   }, [commit]);
 
-  return { view, room: view?.active ? view.slot!.room : null, open, close, start, resume, act, finishEntrance };
+  return { view, room: view?.active ? view.slot!.room : null, open, close, start, resume, practice, act, finishEntrance };
 }

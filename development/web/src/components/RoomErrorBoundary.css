@@ -1,0 +1,42 @@
+.room-layout.room-recovery {
+  grid-column: 1 / -1;
+  grid-row: 2 / -1;
+  grid-template-columns: minmax(0, 1fr);
+  width: 100%;
+  padding: clamp(14px, 4vw, 42px);
+  max-height: calc(100dvh - 72px);
+  overflow: auto;
+}
+.room-recovery .room-crash-panel {
+  max-width: 100%;
+  min-width: 0;
+  padding: clamp(18px, 4vw, 32px);
+  color: #fff9eb;
+  background: #272342;
+  border: 3px solid #b8afea;
+  border-radius: 18px;
+  box-shadow: 0 5px #16112d, 0 12px 32px #150d2ca6;
+  font: 700 17px/1.4 Nunito, sans-serif;
+  overflow-wrap: anywhere;
+}
+.room-recovery h2 { margin: 0; font: 650 28px/1.15 Fredoka, sans-serif; }
+.room-recovery p { margin: 10px 0 20px; }
+.room-recovery .room-crash-actions button {
+  border: 2px solid #b8afea;
+  background: #403962;
+  color: #fff;
+  min-height: 44px;
+  border-radius: 10px;
+  padding: 9px 17px;
+  font: 650 18px/1.15 Fredoka, sans-serif;
+  cursor: pointer;
+}
+.room-recovery .room-crash-actions button:first-child {
+  color: #361a34;
+  background: #ffd158;
+  border-color: #fff0aa;
+}
+.room-recovery button:hover { filter: brightness(1.12); }
+.room-recovery :focus-visible { outline: 3px solid #7cfff3; outline-offset: 3px; }
+.room-recovery details { margin-top: 18px; color: #d9d4ff; font-size: 15px; }
+.room-recovery summary { cursor: pointer; }

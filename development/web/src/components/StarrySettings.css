@@ -206,6 +206,8 @@
   border-color: #6adebf;
 }
 .starry .starry-sound { border: 0; padding-bottom: 6px; }
+.starry .starry-sound + .starry-sound { padding-top: 4px; }
+.starry .starry-sound .starry-title { flex: none; width: 5.3em; justify-content: flex-start; }
 .starry-sound .music-glyph { width: 32px; }
 .starry-sound input {
   appearance: none;

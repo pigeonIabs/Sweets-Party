@@ -21,13 +21,22 @@ export function randomInt(seed: number, max: number): { value: number; seed: num
   };
 }
 
-export function shuffleWithSeed<T>(items: T[], seed: number): { value: T[]; seed: number } {
+// Version 1 used the short cycles of the low bits for deck swaps and
+// ingredients. Each version consumes exactly one step per swap or chip.
+export type DealVersion = 1 | 2;
+export const CURRENT_DEAL_VERSION: DealVersion = 2;
+
+export function drawIndex(rolledSeed: number, count: number, version: DealVersion): number {
+  return version === 1 ? rolledSeed % count : Math.floor(rolledSeed / 0x100000000 * count);
+}
+
+export function shuffleWithSeed<T>(items: T[], seed: number, version: DealVersion = CURRENT_DEAL_VERSION): { value: T[]; seed: number } {
   const copy = [...items];
   let currentSeed = seed;
   for (let index = copy.length - 1; index > 0; index -= 1) {
-    const step = randomInt(currentSeed, index + 1);
-    currentSeed = step.seed;
-    [copy[index], copy[step.value]] = [copy[step.value], copy[index]];
+    currentSeed = nextSeed(currentSeed);
+    const swap = drawIndex(currentSeed, index + 1, version);
+    [copy[index], copy[swap]] = [copy[swap], copy[index]];
   }
   return { value: copy, seed: currentSeed };
 }

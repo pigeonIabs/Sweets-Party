@@ -89,16 +89,16 @@ export const HELPERS: Record<HelperType, { label: string; css: string; summary: 
   dedede: {
     label: "King Dedede",
     css: "token-helper-dedede",
-    summary: "Take 3 extra materials. Every material taken this turn scores 2 points when you place it on your own sweet.",
-    activation: "Everything taken this turn is worth 2 points on your own sweets.",
-    hover: "When King Dedede is active, everything taken this turn is worth 2 points on your own sweets.",
+    summary: "Take 3 extra chips. Each chip taken from the main board this turn scores 2 points on your own sweets.",
+    activation: "3 extra picks · 2 points per new board chip on your sweets. Trades give no bonus.",
+    hover: "Take 3 extra chips. Score 2 points per chip you take from the main board this turn and use on your own sweets. Trades give no bonus.",
   },
   meta: {
     label: "Meta Knight",
     css: "token-helper-meta",
-    summary: "Take 3 extra materials. Every material taken this turn scores 3 points when you give it to another player.",
-    activation: "Everything taken this turn is worth 3 points when given away.",
-    hover: "When Meta Knight is active, everything taken this turn is worth 3 points when given away.",
+    summary: "Take 3 extra chips. Each chip taken from the main board this turn scores 3 points when you give it away.",
+    activation: "3 extra picks · 3 points per new board chip you give away. Trades give no bonus.",
+    hover: "Take 3 extra chips. Score 3 points per chip you take from the main board this turn and give away. Trades give no bonus.",
   },
   bandana: {
     label: "Bandana Waddle Dee",

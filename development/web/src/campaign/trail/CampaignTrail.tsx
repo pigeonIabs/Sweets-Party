@@ -9,6 +9,7 @@ import { trailFrame } from "./camera";
 import { paintDraft } from "./paint";
 import { loadDraftImages } from "./sprites";
 import { useVisualMotion } from "../../components/useVisualMotion";
+import { useGameSfx } from "../../components/GameSfx";
 
 export function DraftScenery({stage}:{stage:Stage}){
   const canvas=useRef<HTMLCanvasElement>(null);
@@ -68,6 +69,7 @@ type Props = {
 };
 
 export default function CampaignTrail(props:Props){
+  const {play,prepareVoid}=useGameSfx();
   const root=useRef<HTMLDivElement>(null);
   const latest=useRef(props);
   const syncProgress=useRef<()=>void>(null);
@@ -132,6 +134,7 @@ export default function CampaignTrail(props:Props){
           refreshWorlds();
         };
         const stage=map.mount(s,initial.stage,initial.visit.reveal);
+        if(s.clue?.kind==="pipe")prepareVoid();
         lastPlace=s.route.id;
         if(stage.id!==initial.stage.id)initial.onSelect(stage);
         if(initial.visit.reveal)initial.visit.onSeen();
@@ -150,6 +153,7 @@ export default function CampaignTrail(props:Props){
       update,
       paused:()=>latest.current.paused||latest.current.visit.paused,
       volume:()=>latest.current.volume,
+      knock:(volume,signal)=>play("story-knock",{volume,signal}),
       night:()=>latest.current.visit.night,
       setNight:value=>latest.current.visit.setNight(value),
       menu:()=>latest.current.onMenu(),
@@ -159,6 +163,6 @@ export default function CampaignTrail(props:Props){
       syncProgress.current=null;
       dispose();
     };
-  },[]);
+  },[play,prepareVoid]);
   return <div className="campaign-trail" ref={root}/>;
 }

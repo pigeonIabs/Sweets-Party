@@ -1,4 +1,5 @@
 import { marketGrid } from "./marketGrid";
+import { formatCount } from "./formatCount";
 import { INGREDIENTS } from "./data";
 import { openIngredientTypes, openPlacementTargets } from "./placements";
 import { hashText, nextSeed } from "./random";
@@ -31,12 +32,12 @@ export const spellName = { thorns: "Crown thorns", vortex: "Black hole", beam: "
 export function spellHint(spell: Spell) {
   if (spell.grid) {
     if (spell.kind === "vortex") return spell.sealed?.length
-      ? `${spell.sealed.length} chips out of reach until your turn ends`
+      ? `${formatCount(spell.sealed.length, "chip")} out of reach until your turn ends`
       : "First pick closes its row and column. Bright rings stay open";
     const count = exposedPicks(spell);
     if (spell.kind === "beam") return count
-      ? "Magolor earns a fourth pick next turn"
-      : "Take any beam chip and Magolor earns a fourth pick";
+      ? "Fourth pick pending if cooking continues. Return all beam chips to cancel"
+      : "Avoid these chips or Magolor gets a fourth pick";
     return count ? `Magolor +${count*spell.power} so far · +${spell.power} per thorn`
       : `Each thorn you take scores ${spell.power} points for Magolor`;
   }
@@ -44,7 +45,7 @@ export function spellHint(spell: Spell) {
   if (spell.result === "stolen") return "Magolor stole " + (spell.ingredient ? INGREDIENTS[spell.ingredient].label : "the marked ingredient");
   if (spell.result) return { thorns: "Thorns dodged", vortex: "Ingredient rescued", beam: "Beam blocked" }[spell.kind];
   if (spell.kind === "vortex") return "Take the marked chip first or he steals it";
-  if (spell.kind === "beam") return `Pick a marked chip first to block ${spell.power} damage`;
+  if (spell.kind === "beam") return `Take a marked chip first to block ${spell.power} damage. He still gets four picks`;
   return `Avoid spikes for ${spell.avoided ? "1 more pick" : "2 picks"} or take ${spell.power} damage`;
 }
 
@@ -182,6 +183,12 @@ function exposedPicks(spell:Spell) {
   return spell.picks?.filter(id=>spell.targets.includes(id)).length ?? 0;
 }
 
+export function pendingThorns(game: GameSnapshot) {
+  const spell = game.campaign?.voidMagic?.spell;
+  return game.phase === "making" && game.currentPlayerIndex === 0 && spell?.grid && spell.kind === "thorns"
+    ? exposedPicks(spell) * spell.power : 0;
+}
+
 function unfoldMarket(game:GameSnapshot, spell:Spell) {
   const grid = spell.grid!;
   if (spell.sealed) game.market.push(...spell.sealed);
@@ -219,7 +226,7 @@ export function finishVoidSpell(game:GameSnapshot) {
     game.players[1].score += n * spell.power;
     return `Magolor scored ${n*spell.power} points from thorns.`;
   }
-  if (spell.kind === "beam" && n) return spellHint(spell) + ".";
+  if (spell.kind === "beam" && n) return "Magolor earned a fourth cooking pick from Rift Beam.";
 }
 
 export function beamPicks(game:GameSnapshot) {

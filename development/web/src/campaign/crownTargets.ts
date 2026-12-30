@@ -83,13 +83,15 @@ export function locate(game:GameSnapshot,move:CrownMove,prior?:Targets):Targets|
   }
   // Classic stores the actual chips in two rows above the card. Follow
   // that hole, including its swap transform, instead of the printed icon.
-  const marker=field.querySelector<HTMLElement>(".cu [data-apple-target]");
-  const hole=move.kind==="apple" && marker && marker.dataset.appleTarget===move.slot ? rect(marker) : undefined;
+  const raid=move.kind==="raid";
+  const marker=field.querySelector<HTMLElement>(raid?".cu [data-raid-target]":".cu [data-apple-target]");
+  const hole=marker && move.slot && (raid ? marker.dataset.raidTarget : marker.dataset.appleTarget)===move.slot
+    ? rect(marker) : undefined;
   const target=hole && center(hole);
   if(target && move.slot) slots[move.slot]=target;
   const loot=move.recipe ? (move.slot?slots[move.slot]:undefined) : move.type?tray[move.marks[0]]:market[move.marks[0]];
   const size=target ? target.size/40 : 0;
-  const apple=target ? {
+  const apple=!raid && target ? {
     x:target.x,y:target.y-target.size*(marker?.dataset.appleStacked ? 1.54 : .5)-38*size,
     size,side:target.x<bounds.x+bounds.width/2 ? -1 : 1,
   } : prior?.apple ?? {x:0,y:0,size:0,side:1};

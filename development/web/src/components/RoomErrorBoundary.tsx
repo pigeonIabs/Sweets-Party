@@ -1,10 +1,12 @@
 import { Component, type ErrorInfo, type ReactNode } from "react";
+import "./RoomErrorBoundary.css";
 
 type RoomErrorBoundaryProps = {
   children: ReactNode;
   onReset: () => void;
   roomCode: string;
   solo: boolean;
+  fight?: boolean;
   setup?: "Free Play" | "Campaign";
 };
 
@@ -60,28 +62,25 @@ export class RoomErrorBoundary extends Component<RoomErrorBoundaryProps, RoomErr
     }
 
     return (
-      <main className="room-layout">
-        <section className="panel room-crash-panel">
-          <div className="panel-header">
+      <main className="room-layout room-recovery">
+        <section className="room-crash-panel">
+          <div role="alert">
             <h2>{this.props.solo ? "Game View Reset" : "Room View Reset"}</h2>
-            {this.props.solo ? null : <span>{this.props.roomCode}</span>}
+            <p>We couldn’t display the table{this.props.solo ? "" : ` in room ${this.props.roomCode}`}. Resume to reopen the current game.</p>
           </div>
-          <p className="instruction-copy">
-            The saved {this.props.solo ? "game" : "room"} view hit a compatibility problem and the table paused safely.
-          </p>
-          <p className="instruction-copy muted">{this.state.message}</p>
           <div className="room-crash-actions">
-            <button type="button" className="c2" onClick={this.props.onReset}>
-              Return to Landing
-            </button>
             <button
               type="button"
-              className="c1"
+              autoFocus
               onClick={() => this.setState({ hasError: false, message: "" })}
             >
-              Retry Render
+              {this.props.fight ? "Resume fight" : this.props.solo ? "Resume game" : "Resume room"}
+            </button>
+            <button type="button" onClick={this.props.onReset}>
+              Return to Landing
             </button>
           </div>
+          <details><summary>Technical details</summary>{this.state.message}</details>
         </section>
       </main>
     );

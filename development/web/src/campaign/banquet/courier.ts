@@ -60,11 +60,22 @@ export function courierPosition(l:Layout,age:number,reduced:boolean){
     dust:reduced?-1:age-r.down}
 }
 
+// The same visible-time clock drives the deadline and the moving meter.
+// Keep the cue in view while the courier enters from the right edge.
+export function courierMeter(l:Layout,p:{x:number,letterY:number},age:number){
+  const width=Math.max(40,Math.min(88,58*l.scale)),height=Math.max(6,Math.min(12,9*l.scale))
+  const left=Math.max(4,Math.min(l.w-width-4,p.x-width/2))
+  const top=Math.max(3,p.letterY-19*l.scale-height-4)
+  return {left,top,width,height,remaining:clamp(1-age/raidTime)}
+}
+
 export function courierTarget(l:Layout,age:number){
   const p=courierPosition(l,age,false)
-  const top=p.letterY-19*l.scale,bottom=p.y+5*l.scale
-  const width=Math.max(48,76*l.scale),height=Math.max(48,bottom-top)
-  return {left:p.x-width/2,top:(top+bottom-height)/2,width,height}
+  const meter=courierMeter(l,p,age)
+  const top=Math.min(p.letterY-19*l.scale,meter.top),bottom=p.y+5*l.scale
+  const half=Math.max(24,38*l.scale),height=Math.max(48,bottom-top)
+  const left=Math.min(p.x-half,meter.left),right=Math.max(p.x+half,meter.left+meter.width)
+  return {left,top:(top+bottom-height)/2,width:Math.max(48,right-left),height}
 }
 
 // A caught messenger bounces back to the near side of the arc. If he

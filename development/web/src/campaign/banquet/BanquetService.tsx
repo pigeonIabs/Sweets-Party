@@ -99,7 +99,7 @@ export function BanquetService({state,order,night,enabled}:{state:ServiceState,o
   if(!enabled)return null;
   return <>
     <canvas ref={canvas} aria-hidden="true" style={{position:"absolute",inset:0,width:"100%",height:"100%"}}/>
-    {state.raid!=null && !state.outcome && <button ref={targetButton} hidden type="button" aria-label="Catch Waddle Dee’s invitation"
+    {state.raid!=null && !state.outcome && <button ref={targetButton} className="courier-catch" hidden type="button" aria-label="Catch Waddle Dee’s invitation"
       style={{position:"absolute",left:0,top:0,pointerEvents:"auto",touchAction:"none",cursor:"pointer",background:"transparent",border:0,padding:0}}
       onPointerDown={e=>{if(e.button===0){e.preventDefault();e.stopPropagation();resolve(true);}}}
       onClick={e=>{e.stopPropagation();resolve(true);}}/>}

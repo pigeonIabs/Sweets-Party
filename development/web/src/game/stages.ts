@@ -1,6 +1,6 @@
 import { AI_DIFFICULTY_PROFILES } from "./aiConfig";
 import type { CrownArena } from "./crown";
-import type { AiDifficulty, CharacterTokenId, HelperType, IngredientType, RecipeDefinition } from "./types";
+import type { AiDifficulty, CharacterTokenId, HelperType, IngredientType, PlayerState, RecipeDefinition } from "./types";
 
 export type StageGoal = {
   kind: "sweetPoints" | "recipes" | "placements" | "win" | "damage";
@@ -8,6 +8,19 @@ export type StageGoal = {
   bonus?: "heart" | "colors" | "gifts";
   label: string;
 };
+
+// Invitations can change the margin, but only cooking can earn these bonuses.
+// Use the same condition to judge the finish and to advise on party choices.
+export function stageBonusProgress(
+  goal: StageGoal, player: Pick<PlayerState, "hearts" | "completedRecipes">, opponentPlacements = 0,
+) {
+  switch (goal.bonus) {
+    case "heart": return { count: player.hearts, target: 1, label: "heart" };
+    case "gifts": return { count: opponentPlacements, target: 2, label: "gifts" };
+    case "colors": return { count: new Set(player.completedRecipes.map(card => card.color)).size, target: 2, label: "colors" };
+    default: return null;
+  }
+}
 
 type StagePlan = {
   id: string;
@@ -27,19 +40,19 @@ const plans = [
     // All three recipes take berries. The tea and Star Drops need only one more ingredient.
     opening: [2, 26, 6], ingredient: "berry",
     goal: { kind: "recipes", target: 2, label: "Finish 2 sweets" },
-    tip: "You start with Mixed Berries. Every opening sweet can use them.",
+    tip: "All three sweets use your Mixed Berries. Serve the tea first, then either other sweet to match the Waddle Dee faces and earn a heart.",
   },
   {
     id: "creek", title: "Candy Creek", rivals: ["rick"],
     opening: [7, 18, 12], ingredient: "butter",
     goal: { kind: "sweetPoints", target: 9, label: "Earn 9 points from finished sweets" },
-    tip: "Only printed points count. Your Rich Butter fits all three sweets. The toast and bun together are worth exactly 9.",
+    tip: "Only printed points count. Serve Honey Toast immediately before Choco Bun for 5 + 4 points and a heart. Each heart adds one invitation.",
   },
   {
     id: "shore", title: "Honeycomb Hollow", rivals: ["kine"],
     opening: [5, 9, 34], helper: "bandana",
     goal: { kind: "placements", target: 3, label: "Place 3 ingredients on Kine’s sweets" },
-    tip: "Give Kine an ingredient before using Bandana Waddle Dee’s two Universal Drops. Red slots earn more points.",
+    tip: "Give Kine one ingredient, then Bandana Waddle Dee’s two Universal Drops. You earn 3 points for a red slot or 2 otherwise. Kine scores the sweet if you finish it.",
   },
   {
     id: "keep", title: "Whispy Woods", rivals: ["whispy"], arena: "grove",
@@ -58,13 +71,13 @@ const plans = [
     id: "cay", title: "Pinwheel Pastures", rivals: ["shadow-kirby"],
     opening: [11, 13, 28],
     goal: { kind: "win", target: 1, label: "Defeat Shadow Kirby" },
-    tip: "The donut and mocktail are both yellow. Serve the mocktail first for a heart, then look for yellow guests.",
+    tip: "Serve the donut and mocktail back to back in either order for a heart. Both are yellow, so a yellow guest scores twice.",
   },
   {
     id: "pier", title: "Skyway Crossing", rivals: ["coo"],
     opening: [6, 23, 11],
     goal: { kind: "win", target: 3, label: "Beat Coo by 3 or more points" },
-    tip: "Serve the shaved ice first or the donut last. Use the extra guest to build a three-point lead.",
+    tip: "Choose two and serve them in this order for an extra invitation. Shaved ice comes before pretzel, and donut comes last. Win by at least 3.",
   },
   {
     id: "peak", title: "Castle Dedede", rivals: ["dedede", "meta"], arena: "summit",
@@ -76,7 +89,7 @@ const plans = [
     id: "gate", title: "Sluice Gate", rivals: ["waddle-doo"],
     opening: [19, 21, 25],
     goal: { kind: "win", target: 1, label: "Beat Waddle Doo" },
-    tip: "All three sweets are blue and use eggs. Save a spot in storage for an egg and look for blue guests.",
+    tip: "All three sweets are blue and need eggs. A blue guest worth 2 per sweet scores 4 for two blue sweets. You need a lead of at least 1.",
   },
   {
     id: "clock", title: "The Pump Room", rivals: ["blue-kirby"],
@@ -88,7 +101,7 @@ const plans = [
     id: "city", title: "Starlight Spillway", rivals: ["kirby"],
     opening: [8, 27, 35],
     goal: { kind: "win", target: 3, label: "Beat Kirby by 3 or more points" },
-    tip: "Each opening sweet uses berries. Finish the mousse before the donut for a heart and another guest.",
+    tip: "Serve Kirby’s Fluffy Pancake immediately before Strawberry Star Donut. Match the two Cappy faces for a heart and another invitation.",
   },
   {
     id: "dark", title: "The Void", rivals: ["magolor"],

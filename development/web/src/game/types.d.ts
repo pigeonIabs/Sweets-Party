@@ -232,6 +232,7 @@ export interface LogEntry {
   id?: string;
   title: string;
   body: string;
+  summary?: string;
 }
 
 export interface CardMovementEvent {
@@ -256,6 +257,8 @@ export interface GameSnapshot {
   phase: Exclude<RoomPhase, "lobby">;
   gameMode: GameMode;
   extendedStorageMode: ExtendedStorageMode;
+  /** Absent on version 1 deals. Never change this on a resumed table. */
+  dealVersion?: import("./random").DealVersion;
   rngSeed: number;
   initialSeed: number;
   nextId: number;

@@ -2,7 +2,9 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import type { ComponentProps, CSSProperties } from "react";
 import { useGameSfx } from "../components/GameSfx";
 import { useVisualMotion } from "../components/useVisualMotion";
-import { attackNames, hammerDeflected, moveName, partyWarning, warning, type CrownBattle, type CrownSeat } from "../game/crown";
+import { attackNames, castleRetryTip, hammerDeflected, moveName, partyWarning, warning, whispyRetryTip, type CrownBattle, type CrownSeat } from "../game/crown";
+import { launchForecast } from "../game/partyMoves";
+import { raidTime } from "./banquet/courier";
 import { magolorHP } from "../game/voidBattle";
 import { canEndMakingTurn, canPassBlockedTurn } from "../game/logic";
 import type { GameAction, GameSnapshot } from "../game/types";
@@ -84,16 +86,18 @@ function Tell({battle,game,onAction,busy}:ComponentProps<typeof Battle>) {
     const end=cut && canEndMakingTurn(game);
     const pass=cut && !end && canPassBlockedTurn(game);
     const catchStill=!enabled && battle.defending && kind==="raid" && move.castle && !result;
+    const forecast=launchForecast(fight);
     const picksLeft=Math.max(0,game.drawAllowance-picks);
     const caption = result ? result.outcome==="hit" ? "Landed" : "Safe"
-      : kind==="raid" && move.castle && enabled ? "Catch him!"
-      : move.castle && kind==="launch" ? (move.castle.charge===3 ? "2 rivals" : move.castle.charge ? "1 rival" : "Stopped")
+      : kind==="raid" && move.castle && enabled ? "Catch · "+raidTime+"s"
+      : move.castle && kind==="launch" ? (move.castle.counter==="locked" ? "Locked in"
+        : move.castle.charge===3 ? "2 rivals" : move.castle.charge ? "1 rival" : "Stopped")
       : kind==="slash" || kind==="roots" ? left===1 ? "1 pick" : left+" picks" : "This turn";
     const message=cut ? end ? "Lost 1 pick. Use your tray or end your turn."
       : pass ? "Lost 1 pick. Make tray space or pass."
       : game.turnHand.length ? "Lost 1 pick. Place, store or return your drop."
       : "Lost 1 pick. "+picksLeft+" market "+(picksLeft===1?"pick":"picks")+" left."
-      : catchStill ? "Catch the courier this turn to deny Dedede an invitation." : partyWarning(move);
+      : catchStill ? "Catch this turn, finish your sweet or fill two slots on one of yours. Miss and Dedede gets +1 invitation." : partyWarning(move);
     return <div className="crown-tell" role="status" data-state={result?.outcome ?? "armed"} aria-atomic="true">
       <span><strong>{moveName(move)}</strong>
         {end || pass ? <button type="button" disabled={busy} onClick={()=>void onAction({type:end?"endTurn":"passBlockedTurn"})}>
@@ -102,7 +106,7 @@ function Tell({battle,game,onAction,busy}:ComponentProps<typeof Battle>) {
           : <b>{caption}</b>}
       </span>
       <p>{message}</p>
-      {move.castle && kind!=="launch" && <small className="launch-charge">Next launch · {["No bonus","Dedede +1","Meta Knight +1","Both +1"][fight.charge??0]}</small>}
+      {forecast && <small className="launch-charge">{forecast}</small>}
     </div>;
   }
   const protectedCard=move.recipe && !players[0].activeRecipes.some(r=>r.instanceId===move.recipe);
@@ -111,11 +115,11 @@ function Tell({battle,game,onAction,busy}:ComponentProps<typeof Battle>) {
     : !move.recipe && !game.market.some(ch=>move.marks.includes(ch.id)));
   const blocked=hammerDeflected(game,move);
   const safe=protectedCard||parried||rescued||blocked;
-  let message=warning(move);
+  let message=warning(move,game);
   if(!result){
     if(protectedCard)message="Sweet finished · The new card is safe";
     else if(parried)message="Attack parried";
-    else if(rescued)message="Chip rescued";
+    else if(rescued && move.marks.length)message="Chip rescued";
     else if(blocked)message="Hammer deflected";
     else if(kind==="launch") {
       const n=3-(players[0].score-move.startScore);
@@ -164,7 +168,12 @@ function Battle({battle,game,onAction,busy}:{
       <Tell battle={battle} game={game} onAction={onAction} busy={busy} />
     </div>
     <div className="crown-rivals">
-      {battle.party ? <Invitations players={battle.players} extra={battle.fight.invitations}/> : <>
+      {battle.party ? <>
+        <Invitations players={battle.players} extra={battle.fight.invitations}/>
+        {duo && !game.recipeDeck.length && <small className="castle-empty" role="status">
+          Deck empty · Party after someone clears their board and ends their turn.
+        </small>}
+      </> : <>
         <Health battle={battle} seat={1} aim={duo?aim:undefined} busy={busy} />
         {duo && <Health battle={battle} seat={2} aim={aim} busy={busy} />}
       </>}
@@ -217,7 +226,8 @@ function Ending({battle,status,report,onRematch,onReturnToLobby,onLeaveRoom,busy
       ? forest ? "Link already broken" : "Both links already broken"
       : forest ? "Whispy’s shard broke" : "Two shards broke"}
       {battle.rush && <> · Magolor has {magolorHP(battle.linksOnWin)} HP</>}</p>}
-    {report && <StageRewards report={report} status={status} />}
+    {report && <StageRewards report={report} status={!won && battle.party
+      ? {...status,stage:{...status.stage,tip:forest ? whispyRetryTip(battle) : castleRetryTip(battle)}} : status} />}
     <div className="crown-actions">
       {won && <button type="button" disabled={busy} onClick={onReturnToLobby}>{first ? forest ? "Back to the grove" : "Open World "+remaining.world : "Stage select"}</button>}
       <button type="button" disabled={busy} onClick={onRematch} data-sfx="stage-play">{won?"Rematch":"Try again"}</button>

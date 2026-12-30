@@ -36,6 +36,29 @@ body:has(.adaptive-table) {
   flex-wrap: wrap;
 }
 
+.recipe-sheet .serving-hint {
+  position:absolute;
+  left:50%;
+  bottom:-.62em;
+  translate:-50%;
+  width:max-content;
+  max-width:98%;
+  padding:.15em .48em;
+  color:#851339;
+  background:#fff1d2;
+  border:1.5px solid #581334;
+  border-radius:.42em;
+  box-shadow:0 .14em #45172cac;
+  text-align:center;
+  font:650 clamp(10px,min(.96vw,1.84vh),18px)/1.08 Fredoka,sans-serif;
+  text-shadow:none;
+  text-wrap:balance;
+  overflow-wrap:anywhere;
+  pointer-events:none;
+  z-index:6;
+}
+.recipe-sheet .serving-hint[data-gift=true] { background:#fff5a6; color:#421c37; }
+.serving-hint b { display:block; font-weight:inherit; }
 .c1l:has(.adaptive-table) .recent-activity {
   position: absolute;
   left: 0;

@@ -10,6 +10,8 @@ export interface RushState {
   clears: number[];
   assisted?: boolean;
   entranceSeen?: boolean;
+  /** A replay of one failed door. It never advances or replaces the saved run. */
+  practice?: boolean;
 }
 
 export function entryHp(rush: RushState) {

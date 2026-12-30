@@ -4,6 +4,7 @@ import { DraftArena } from "./CrownCanvas";
 import type { MapVisit, Travel } from "./trail/CampaignTrail";
 import { useGameSfx } from "../components/GameSfx";
 import { recipeArt, recipeDisplayName } from "../game/assets";
+import { printedPoints, servingPair } from "../game/serving";
 import type { GameAction, PlayerSetupDraftState } from "../game/types";
 import { available, cleared, nextStage } from "../game/campaign";
 import { aiDifficultyProfile } from "../game/aiConfig";
@@ -43,7 +44,7 @@ function StageAbout({ stage, onGuide, rush }: { stage: Stage; onGuide: () => voi
     </button>
     <div>
       <h1 aria-label={stage.title}><StageLettering title={stage.title} /></h1>
-      <p>{rush ? `Boss Rush ${rush.clears.length + 1}/3 · ${entryHp(rush)} HP` : stage.goal.label}</p>
+      <p>{rush ? `${rush.practice ? "Unranked practice" : "Boss Rush " + (rush.clears.length + 1) + "/3"} · ${entryHp(rush)} HP` : stage.goal.label}</p>
       <small className="stage-tier">Difficulty {stage.tier} · {aiDifficultyProfile(stage.difficulty).label}</small>
     </div>
   </div>;
@@ -190,28 +191,36 @@ export function StageDraft({ stage, draft, busy, onAction, onSave, rush, album }
 }) {
   const [guide, setGuide] = useState(false);
   const count = draft.selectedIds.length;
+  const exit = rush?.practice ? "Exit practice" : "Save and exit";
+  const kept = draft.choices.filter(card=>draft.selectedIds.includes(card.instanceId));
+  const pair = !rush && servingPair(kept);
+  const heart = pair && (pair.either ? "Serve in either order" : `Serve ${recipeDisplayName(pair.first)} then ${recipeDisplayName(pair.second)}`);
+  const total = stage.goal.kind === "sweetPoints" ? `${printedPoints(kept)} printed points. ` : "";
 
   return <main className="stage-select stage-pick" data-world={stage.world} aria-label={stage.title + " opening sweets"}>
     <nav className="stage-tools" aria-label="Campaign menu">
-      <button type="button" aria-label="Save and exit" title="Save and exit" disabled={busy} onClick={() => void onSave()}>
-        <i aria-hidden="true" className="stage-arrow" /><span>Save &amp; exit</span>
+      <button type="button" aria-label={exit} title={exit} disabled={busy} onClick={() => void onSave()}>
+        <i aria-hidden="true" className="stage-arrow" /><span>{rush?.practice ? exit : "Save & exit"}</span>
       </button>
     </nav>
     <div className="stage-view">
       {stage.arena ? <DraftArena arena={stage.arena} />
         : stage.id==="dark" && stage.rivals[0]==="magolor" ? <Soul label={rush ? "Magolor" : undefined} />
         : <DraftScenery stage={stage} />}
-      <h2 aria-label="Keep 2 sweets" />
+      <h2 className="stage-pick-title" aria-label="Keep 2 sweets" />
       <div className="stage-choices" role="group" aria-label="Keep 2 sweets">
         {draft.choices.map(card => {
           const selected = draft.selectedIds.includes(card.instanceId);
           const menu = finishingMenu(album, card.id);
-          const hint = menu && "Serve this sweet to finish " + menu.title + " and earn its pin.";
+          const order = selected && pair && (pair.either ? "Either order" : card===pair.first ? "Serve first" : "Serve next");
+          const hint = [order && order + " for a heart and an extra invitation.",
+            menu && "Serve this sweet to finish " + menu.title + " and earn its pin."].filter(Boolean).join(" ") || undefined;
           return <button type="button" key={card.instanceId} aria-pressed={selected} aria-label={recipeDisplayName(card)}
             title={hint} aria-description={hint}
             data-sfx="card" disabled={busy || (count === 2 && !selected)}
             onClick={() => void onAction({ type: "toggleOpeningChoice", cardId: card.instanceId })}>
             <img src={recipeArt(card)} draggable="false" alt="" />
+            {order && <b className="draft-heart" aria-hidden="true">♥ {order}</b>}
             {menu && <Pin id={menu.pin} />}
             <span>{recipeDisplayName(card)}</span>
           </button>;
@@ -221,7 +230,11 @@ export function StageDraft({ stage, draft, busy, onAction, onSave, rush, album }
     <section className="stage-strip" aria-label="Stage goal">
       <div className="stage-row">
         <StageAbout stage={stage} rush={rush} onGuide={() => setGuide(true)} />
-        <p className="stage-tip">{stage.tip}</p>
+        <p className="stage-tip" aria-live="polite">
+          {heart ? <>{total}{heart}. <strong>♥ +1 invitation</strong></>
+            : count === 2 && total ? <>{total}These sweets don’t link. Serve Honey Toast then Choco Bun for a heart.</>
+            : stage.tip}
+        </p>
         <div className="stage-action">
           <button type="button" className="stage-go" data-sfx={stage.id === "dark" ? "void-door" : "stage-play"} disabled={busy || count !== 2}
             onClick={() => void onAction({ type: "confirmOpeningChoice" })}>

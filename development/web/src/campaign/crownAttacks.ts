@@ -60,8 +60,9 @@ export function markAttack(c:Context,move:CrownMove,field:Targets,picks:number,t
     }
   }
   if(kind==="raid" && !move.party && loot) {
-    pointer(c,{x:loot.x,y:loot.y-loot.size/2-11*s},s*.68,t);
-    flare(c,loot.x+loot.size*.35,loot.y-loot.size*.4,3*s,"#fff8b9");
+    // The stationary ring lives on the actual chip, including in still mode.
+    // Keep the sparkle on its rim so it never points to the chip above.
+    flare(c,loot.x+loot.size*.31,loot.y-loot.size*.31,min(loot.size*.07,s*(2.4+.55*sin(t*4))),"#fff8b9");
   }
   if(kind==="gust" || kind==="tornado" && !move.party) {
     const x=table.x-hero.size*.24;

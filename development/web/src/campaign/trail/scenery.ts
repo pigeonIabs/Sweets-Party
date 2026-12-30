@@ -241,6 +241,28 @@ function leaf(c:Ctx,a:Images,night:boolean,frame:number,x:number,y:number,dir:nu
     if(r>1)box(c,k,j,1,1,"#69caba");
   }
 }
+// Pass behind the nearest branches. On tall displays the canopy occupies
+// the top of the frame, so keep both trails in the opening above the path.
+function goldTrails(c:Ctx,scene:Tour,age:number){
+  const {x,y,w,h}=scene.camera;
+  const height=max(156,min(179,y+h*.24));
+  for(let i=0;i<2;i++){
+    const p=scene.reduced?.42-i*.14:(age-.14-i*.24)/2.12;
+    if(p<0||p>1)continue;
+    const u=round(x-7+p*(w+63)),v=round(height+13*i+(.5-p)*27);
+    const length=46-9*i;
+    for(let j=length;j>=0;j--){
+      const q=j/length,top=v+round(j*27/(w+63));
+      box(c,u-j,top,1,q<.64?3:1,q>.79?"#ffbf3a99":"#e58620");
+      if(q<.82)box(c,u-j,top-1,1,2,"#ffdb36");
+      if(q<.56)box(c,u-j,top-1,1,1,"#fff8b3");
+    }
+    oval(c,u,v,4,3,"#e48821");
+    oval(c,u,v,3,2,"#ffea56");
+    sparkle(c,u,v,6-i,"#fffbd1");
+    sparkle(c,u-18,v+5,2,"#ffe864");
+  }
+}
 function grove(c:Ctx,a:Images,scene:Tour,t:number) {
   const {x,y,w,h}=scene.camera;
   const flow=scene.night?moonlight:sunlight;
@@ -256,6 +278,7 @@ function grove(c:Ctx,a:Images,scene:Tour,t:number) {
     spill(c,385,218,37,330,t,flow);
     spill(c,430,218,10,330,t+.3,flow);
   }
+  if(scene.clue?.kind==="gold")goldTrails(c,scene,scene.clue.age);
   c.drawImage(a.grove,0,-154);
   if(x<118&&y<124)nest(c,scene.night,t);
   if(x+w>329&&x<510)water(c,342,494,330,t,flow);

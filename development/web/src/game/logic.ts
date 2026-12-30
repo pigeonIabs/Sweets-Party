@@ -1,4 +1,5 @@
 import { marketGrid } from "./marketGrid";
+import { formatCount } from "./formatCount";
 import { emptyTally, tallyAction } from "./soloTally";
 import { noteCastlePlacement } from "./partyMoves";
 import { bossDeckSize, isBossParty } from "./bossParty";
@@ -12,6 +13,7 @@ import { GUEST_LIBRARY, HELPERS, INGREDIENTS, RECIPE_LIBRARY, canonicalHeartColo
 import { normalizeAiDifficulty } from "./aiConfig";
 import { CURRENT_ROOM_SCHEMA_VERSION, migrateRoomState } from "./compat";
 import { dealGuestChoices } from "./guestDraft";
+import { giftPoints, linksTo, shouldEndSweetsMaking } from "./serving";
 import {
   characterTokenLabel,
   defaultBoardColorForSeat,
@@ -22,7 +24,7 @@ import {
   isHelperCharacter,
   whispyBoardColor,
 } from "./customization";
-import { nextSeed, randomInt, shuffleWithSeed } from "./random";
+import { CURRENT_DEAL_VERSION, drawIndex, nextSeed, randomInt, shuffleWithSeed, type DealVersion } from "./random";
 import { arrangeRoomRecipes, refillRecipeSlots, selectRoomIngredient } from "./roomVisuals";
 import { actionEffects } from "./actionEffects";
 import { recordAiPolicyTransition, resetAiPolicyJournal } from "./aiPolicyEvents";
@@ -587,6 +589,7 @@ export function startGameInRoom(
   stageId?: StageId,
   brokenLinks = stageId==="keep" ? 0 : stageId==="peak" ? 1 : 3,
   rush?: RushState,
+  dealVersion: DealVersion = CURRENT_DEAL_VERSION,
 ): RoomState {
   const nextRoom = structuredClone(room) as RoomState;
   if (nextRoom.status !== "lobby") {
@@ -629,6 +632,7 @@ export function startGameInRoom(
     } } : {}),
     phase: "openingDraft",
     gameMode,
+    dealVersion,
     extendedStorageMode: gameMode === "extended" ? nextRoom.settings.extendedStorageMode : "classic",
     initialSeed: seed >>> 0,
     rngSeed: seed >>> 0,
@@ -1322,6 +1326,16 @@ export function scoreGuestForPlayer(player: PlayerState, guest: GuestCard, count
   return (counts[guest.colors[0]] + counts[guest.colors[1]]) * guest.points;
 }
 
+// A zero for the active player can still be a useful invitation. Do not
+// suggest blocking a rival who has finished drafting or already has this guest.
+export function rivalGuestValues(game: GameSnapshot, guest: GuestCard) {
+  const remaining = new Set(game.partyQueue.slice(game.partyCursor + 1));
+  return game.players.filter(player => player.seat !== game.currentPlayerIndex && remaining.has(player.seat)
+    && !player.guests.some(invited => invited.id === guest.id))
+    .map(player => ({ name:player.displayName, points:scoreGuestForPlayer(player,guest) }))
+    .filter(value => value.points > 0).sort((a,b)=>b.points-a.points);
+}
+
 export function countRecipesByColor(completedRecipes: CompletedRecipe[]): Record<SweetColor, number> {
   return completedRecipes.reduce<Record<SweetColor, number>>(
     (totals, recipe) => {
@@ -1958,28 +1972,24 @@ function placeLooseToken(
     pushLog(game, "Dedede bonus", `${player.displayName} scored 2 points for an ingredient taken this turn.`);
   }
 
-  // A team can help each other finish, but only a gift across sides
-  // scores the extra 2/3 points. Keep all player-to-rival gifts intact.
-  const teammates = game.campaign?.crown && !isBossParty(game) && player.seat>0 && game.currentPlayerIndex>0;
-  if (player.uid !== activePlayer(game).uid && !teammates) {
-    const base = redRequirement ? 3 : 2;
-    const points = turnBonusHelper === "meta" ? 3 : base;
-    activePlayer(game).score += points;
-    
-    pushLog(
-      game,
-      "Helpful hand",
-      `${activePlayer(game).displayName} placed ${INGREDIENTS[placedToken.type].label} on ${player.displayName}'s ${recipe.name} and earned ${points} points.`,
-    );
+  const points = giftPoints(game, player.seat, recipe, slot, pickedThisTurn);
+  if (points) {
+    const actor = activePlayer(game);
+    actor.score += points;
+    const who = game.campaign && !actor.seat ? "" : actor.displayName + " ";
+    const ingredient = placedToken.type === "wild" ? "a Drop" : placedToken.type === "berry" ? "berries" : placedToken.type;
+    const summary = `${who}+${points} for gifting ${ingredient} to ${player.displayName}`;
+    pushLog(game, "Helpful hand", `${summary} · ${recipe.name}.`, summary);
   }
 
   if (recipe.slots.every((entry) => entry.filled)) {
-    completeRecipe(game, player, recipe);
+    completeRecipe(game, player, recipe, points);
     return;
   }
 }
 
-function completeRecipe(game: GameSnapshot, player: PlayerState, recipe: RecipeCard) {
+function completeRecipe(game: GameSnapshot, player: PlayerState, recipe: RecipeCard, gift = 0) {
+  const heart = !game.campaign?.rush && linksTo(player.completedRecipes.at(-1),recipe);
   player.score += recipe.points;
   player.completedRecipes.push({
     id: recipe.id,
@@ -2006,7 +2016,11 @@ function completeRecipe(game: GameSnapshot, player: PlayerState, recipe: RecipeC
     };
   }
 
-  pushLog(game, "Completed", `${player.displayName} finished ${recipe.name} for ${recipe.points} points.`);
+  const actor = activePlayer(game);
+  const giver = game.campaign && !actor.seat ? "You" : actor.displayName;
+  const owner = game.campaign && !player.seat ? "You" : player.displayName;
+  const summary = (gift ? `${giver} +${gift} · ` : "") + `${owner} +${recipe.points}` + (heart ? " · ♥ +1 invite" : "");
+  pushLog(game, "Completed", `${summary} · ${recipe.name}.`, gift || heart ? summary : undefined);
 }
 
 function endTurn(game: GameSnapshot, now: number) {
@@ -2099,7 +2113,6 @@ function storeStagedHandTokens(game: GameSnapshot) {
 
 function finishMakingTurn(game: GameSnapshot, now: number, stopReason?: string) {
   const spellMessage = finishVoidSpell(game);
-  if (spellMessage) pushLog(game, spellName[game.campaign!.voidMagic!.spell!.kind], spellMessage);
   const fight = game.campaign?.crown;
   if (fight) {
     settleCrownTurn(game,true);
@@ -2112,6 +2125,12 @@ function finishMakingTurn(game: GameSnapshot, now: number, stopReason?: string) 
   clearMakingTurnState(game);
 
   const partyReady = (!fight || isBossParty(game)) && shouldEndSweetsMaking(game);
+  const spell = game.campaign?.voidMagic?.spell;
+  // Thorns still score on the final turn. A cooking pick cannot carry
+  // across the transition to invitations.
+  if (spellMessage && spell && !(partyReady && spell.kind === "beam")) {
+    pushLog(game, spellName[spell.kind], spellMessage);
+  }
 
   if (partyReady) {
     clearUsedHelpers(game);
@@ -2139,11 +2158,6 @@ function clearMakingTurnState(game: GameSnapshot) {
   game.pickedThisTurnTokenIds = [];
   game.turnPlacements = [];
   game.turnStartedAt = 0;
-}
-
-function shouldEndSweetsMaking(game: GameSnapshot): boolean {
-  // A Rush ends only on a knockout, even on an edited or restored deck.
-  return !game.campaign?.rush && game.recipeDeck.length === 0 && game.players.some((player) => player.activeRecipes.length === 0);
 }
 
 function startPartyPhase(game: GameSnapshot) {
@@ -2233,7 +2247,7 @@ function finishGame(game: GameSnapshot) {
 
   const winners = updateWinner(game);
   const highScore = winners[0]?.score ?? 0;
-  pushLog(game, "Party scored", `${game.winner} win${winners.length === 1 ? "s" : ""} with ${highScore} points.`);
+  pushLog(game, "Party scored", `${game.winner} win${winners.length === 1 ? "s" : ""} with ${formatCount(highScore, "point")}.`);
   
 }
 
@@ -2655,7 +2669,8 @@ function applyHelperToEarlierPlacements(game: GameSnapshot, helper: TurnBonusHel
   }
 }
 
-type MarketState = Pick<GameSnapshot, "market" | "marketSlots" | "bag" | "campaign" | "rngSeed" | "nextId">;
+type MarketState = Pick<GameSnapshot, "market" | "marketSlots" | "bag" | "campaign" | "rngSeed" | "nextId" | "dealVersion">
+  & Partial<Pick<GameSnapshot, "phase">>;
 
 export function refillMarket(game: MarketState, reserved: Token[] = []) {
   game.bag = [];
@@ -2677,6 +2692,13 @@ export function refillMarket(game: MarketState, reserved: Token[] = []) {
     }
   }
 
+  // Boss ingredients already used the scaled draw before the deal migration.
+  // Deal one of each ingredient only on an ordinary campaign opening. A
+  // helper takes the extra space. Later refills, even a full board, are free.
+  const boss = game.campaign?.crown || game.campaign?.voidMagic;
+  const version = boss ? 2 : game.dealVersion ?? 1;
+  const pool = version === 2 && game.campaign && !boss && game.phase === "openingDraft" && spacesToFill === MARKET_SIZE
+    ? [...INGREDIENT_ORDER] : [];
   for (let slot = 0; slot < spacesToFill; slot += 1) {
     if (slot === helperSlot) {
       // The low two bits decrease by one per draw. After a 4- or 8-slot
@@ -2688,15 +2710,9 @@ export function refillMarket(game: MarketState, reserved: Token[] = []) {
       continue;
     }
 
-    const ingredientRoll = randomInt(game.rngSeed, INGREDIENT_ORDER.length);
-    game.rngSeed = ingredientRoll.seed;
-    // The low three LCG bits repeat every eight draws. Use the high
-    // bits for ingredients without consuming another random draw.
-    // Rush and campaign share the boss deal for a given seed.
-    const index=game.campaign?.crown || game.campaign?.voidMagic
-      ? Math.floor(ingredientRoll.seed / 0x100000000 * INGREDIENT_ORDER.length)
-      : ingredientRoll.value;
-    game.market.push(makeIngredientToken(game, INGREDIENT_ORDER[index]));
+    game.rngSeed = nextSeed(game.rngSeed);
+    const index = drawIndex(game.rngSeed, pool.length || INGREDIENT_ORDER.length, version);
+    game.market.push(makeIngredientToken(game, pool.length ? pool.splice(index, 1)[0] : INGREDIENT_ORDER[index]));
   }
   game.marketSlots = marketGrid(game, reserved);
 }
@@ -2760,7 +2776,7 @@ function cloneDefinition(card: RecipeDefinition | RecipeCard): RecipeDefinition 
 }
 
 function shuffleDefinitions(game: GameSnapshot, items: RecipeDefinition[]): RecipeDefinition[] {
-  const result = shuffleWithSeed(uniqueCardsById(items).map((item) => cloneDefinition(item)), game.rngSeed);
+  const result = shuffleWithSeed(uniqueCardsById(items).map((item) => cloneDefinition(item)), game.rngSeed, game.dealVersion ?? 1);
   game.rngSeed = result.seed;
   return result.value;
 }
@@ -2775,6 +2791,7 @@ function shuffleGuests(game: GameSnapshot, items: GuestCard[]): GuestCard[] {
       return { ...item, colors: [item.colors[0], item.colors[1]], instanceId };
     }),
     game.rngSeed,
+    game.dealVersion ?? 1,
   );
   game.rngSeed = result.seed;
   return result.value;
@@ -2871,8 +2888,8 @@ function makeHelperToken(game: Pick<GameSnapshot, "nextId">, helper: HelperType)
   };
 }
 
-function pushLog(game: GameSnapshot, title: string, body: string) {
-  game.log.unshift({ id: nextStableId(game, "log"), title, body });
+function pushLog(game: GameSnapshot, title: string, body: string, summary?: string) {
+  game.log.unshift({ id: nextStableId(game, "log"), title, body, ...(summary && {summary}) });
   if (game.log.length > 40) {
     game.log.length = 40;
   }

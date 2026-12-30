@@ -181,7 +181,17 @@ dialog.rush-screen {
 .rush-detail p { color:var(--rush-ink); margin:0; font:800 1.02em/1.35 Nunito,sans-serif; }
 .rush-detail small, .rush-detail p[role=alert] { color:var(--rush-accent); font:650 1em/1.2 Fredoka,sans-serif; }
 .rush-detail small .souvenir-pin { margin-right:.28em; }
+.rush-detail .rush-exchange { flex-basis:100%; color:var(--rush-note); font-size:.94em; }
+.cottage-app[data-rush] .cs .practice-tag {
+  display:block;
+  font:650 .8em/1.15 Fredoka,sans-serif;
+  letter-spacing:.035em;
+  text-transform:uppercase;
+}
+.rush-exchange b { margin-right:.42em; }
 .rush-board footer { padding-block: .65em 1.35em; }
+.rush-board footer[data-practice=true] { flex-wrap:wrap; }
+.rush-board .rush-practice { background:var(--rush-paper); }
 .rush-board button {
   display:inline-flex;
   position:relative;
@@ -266,6 +276,7 @@ dialog.rush-screen {
   .rush-board footer { gap:.48em; }
   .rush-board button { padding-inline:.62em; font-size:1em; min-height:3.15em; }
   .rush-board .rush-go { min-width:0; flex:1; }
+  .rush-board footer[data-practice=true] .rush-practice { flex:1 0 100%; order:-1; }
   .rush-go > i { margin-left:.54em; }
 }
 @media (max-height:430px) and (orientation:landscape) {
@@ -395,7 +406,9 @@ dialog.rush-screen {
     top:130%;
     width:48px;
   }
-  [data-rush][data-void=making] .void-warning { font-size:11px; }
+  [data-rush][data-void=making] .void-warning { font-size:11px; left:-49px; width:calc(100% + 49px); bottom:calc(100% + 4px); }
+  [data-rush][data-void=making] .void-warning > div { text-wrap:pretty; }
+  :root .cottage-app[data-rush][data-void=making] .c1l .cp.adaptive-table:has(.void-warning) { padding-top:68px; }
   :root .cottage-app[data-rush][data-void=making] .c1l .recent-activity {
     grid-area:activity; position:static; width:auto; margin:0; font-size:11px;
   }

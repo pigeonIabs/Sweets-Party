@@ -1,5 +1,5 @@
 import { countRecipesByColor, scoreGuestForPlayer } from "./logic";
-import { STAGES, originalChallenge, stageById, type Stage, type StageGoal, type StageId } from "./stages";
+import { STAGES, originalChallenge, stageBonusProgress, stageById, type Stage, type StageGoal, type StageId } from "./stages";
 import { isBossParty, scoreMargin } from "./bossParty";
 import { crownBattle } from "./crown";
 import type { ServiceTally } from "./soloTally";
@@ -125,8 +125,8 @@ export function stageStatus(
   if (stage.arena) stage = originalChallenge(stage);
   const duel = voidBattle(game);
   if (duel) {
-    stage = { ...stage, tip:"Block spells to avoid their effects. Magolor gets a fourth pick.",
-      goal: { kind:"damage", target:duel.max, label:duel.rush ? "Defeat both forms of Magolor" : `Deal ${duel.max} damage to Magolor Soul` } };
+    stage = { ...stage, tip:"Rift Beam changes in Rush. Take a marked chip first to block damage. Magolor always gets four picks.",
+      goal: { kind:"damage", target:duel.max, label:duel.twoForms ? "Defeat both forms of Magolor" : `Deal ${duel.max} damage to Magolor Soul` } };
     const value = duel.max - duel.bossHp;
     const done = game.phase === "finished" && duel.result === "win";
     const progress = duel.result === "draw" ? "Double knockout" : `${value} / ${duel.max}`;
@@ -149,11 +149,18 @@ export function stageStatus(
         tip: stage.tip.replace("Magolor", "Shadow Kirby") };
     }
     const gap = game.phase === "party" ? partyScore(player) - partyScore(rival) : player.score - rival.score;
-    const bonus = goal.bonus === "heart" ? { count: player.hearts, target: 1, label: "heart" }
-      : goal.bonus === "gifts" ? { count: tally?.opponentPlacements ?? 0, target: 2, label: "gifts" }
-      : goal.bonus === "colors" ? { count: new Set(player.completedRecipes.map(card => card.color)).size, target: 2, label: "colors" }
-      : null;
+    const bonus = stageBonusProgress(goal, player, tally?.opponentPlacements);
     const done = game.phase === "finished" && gap >= goal.target && (!bonus || bonus.count >= bonus.target);
+    // Spillway teaches a specific pair. Once served, coach the lost margin
+    // instead of asking the player to repeat a link they already made.
+    if (stage.id === "city" && game.phase === "finished" && !done &&
+        player.completedRecipes.some((sweet, i, served) => sweet.id === "35" && served[i - 1]?.id === "8")) {
+      const guestGap = rival.guestScore - player.guestScore;
+      const next = guestGap > 0
+        ? `Kirby earned ${guestGap} more guest ${guestGap === 1 ? "point" : "points"}. Take high-scoring guests you both want first.`
+        : "Aim for the red slots on Kirby’s sweets to earn 3 points per gift.";
+      stage = { ...stage, tip: "You earned the Cappy heart. " + next };
+    }
     const margin = gap === 0 ? "Tied" : gap > 0 ? `Ahead by ${gap}` : `Behind by ${-gap}`;
     const progress = game.phase === "openingDraft" ? "At finish" : !bonus ? margin
       : `${margin} · ${Math.min(bonus.count, bonus.target)}/${bonus.target} ${bonus.label}`;
@@ -165,6 +172,20 @@ export function stageStatus(
     : tally?.opponentPlacements ?? 0;
   const progress = `${Math.min(value, goal.target)} / ${goal.target}`;
   return { stage, remaining, goal: { ...goal, done: value >= goal.target, progress, value } };
+}
+
+export function retryAdvice({stage,goal}: StageStatus) {
+  if (goal.kind !== "win" || goal.done) return stage.tip;
+  const short = goal.target - goal.value;
+  if (short <= 0) return stage.tip;
+  const needed = short === 1 ? "one more point" : `${short} more points`;
+  const margin = goal.value === 0 ? `Tied. You needed ${needed}.`
+    : goal.value > 0 ? `You led by ${goal.value} and needed ${needed}.`
+    : `You needed ${needed} to ${goal.target > 1 ? "clear the stage" : "win"}.`;
+  // A straight tie is the whole explanation. Keep any extra objective
+  // and encounter-specific advice when it also matters.
+  return goal.value === 0 && !goal.bonus && goal.target === 1 && !stage.arena && stage.id !== "dark"
+    ? margin : margin + " " + stage.tip;
 }
 
 export function recordStage(

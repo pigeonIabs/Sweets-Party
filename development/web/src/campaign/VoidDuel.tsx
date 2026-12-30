@@ -2,14 +2,16 @@ import { useLayoutEffect, useRef, useState, type ComponentProps } from "react";
 import { useGameSfx } from "../components/GameSfx";
 import { useVisualMotion } from "../components/useVisualMotion";
 import { VOID_BOSS_NAME, VOID_HP, type VoidBattle } from "../game/voidBattle";
-import { isBossParty } from "../game/bossParty";
+import { bossPartyResult, isBossParty } from "../game/bossParty";
 import type { GameSnapshot } from "../game/types";
 import { BOARD_ASSETS, DECK_ART, playerBoardArtForSeat, recipeArt, tokenArt } from "../game/assets";
 import type { StageStatus } from "../game/campaign";
 import type { SoloPostgameReport } from "../game/soloExperience";
 import { Invitations, PartyTotals, StageRewards } from "./StageGoal";
 import { CrownStory } from "./CrownStory";
-import { voidCall } from "./storyScript";
+import { scenes, voidCall } from "./storyScript";
+import { CrownCanvas } from "./CrownCanvas";
+import { drawStory } from "./crownStoryArt";
 import { VoidField } from "./VoidField";
 import { castLead, SpellEffects } from "./SpellEffects";
 import { ENTRY_END, FIRST_FOLD, HUD_SIZE, INTERVAL, paintSoul, REVEAL, STAGE, type Pose } from "./soulPainter";
@@ -72,8 +74,8 @@ export function Soul({ battle, attacking = false, onEnter, label = VOID_BOSS_NAM
     let pose: Pose | undefined;
     if (counter && outcome !== "blocked") pose = "take";
     else if (attacking && battle.picks>last.picks) pose = "take";
-    if (hurt) { pose = "attack"; play("void-strike"); }
-    if (hit) { pose = "hurt"; play("void-hit"); }
+    if (hurt) { pose = "attack"; play("void-strike", { volume: .6 }); }
+    if (hit) { pose = "hurt"; play("void-hit", { volume: .6 }); }
     if (counter && outcome === "blocked") play("void-counter");
     if (counter && outcome === "stolen") play("void-fold", { pitch: .68, volume: .74 });
     if (waking && !battle.result) {
@@ -215,6 +217,14 @@ function VoidScene({ game, fighting, enter }: { game: GameSnapshot; fighting: bo
     for (const img of sheets) void img.decode().catch(() => {});
     return () => { sheets.length = 0; };
   }, []);
+  if (isBossParty(game) && bossPartyResult(game) === "win") {
+    const last = scenes.epilogue.at(-1)!;
+    const rest = last.offset + last.still;
+    return <div className="void-homecoming" role="img" aria-label={last.description}>
+      <CrownCanvas className="crown-film" arena="grove" scale={(w,h)=>Math.max(w/1050,h/720)}
+        draw={frame=>drawStory({...frame,h:frame.h*.49,t:rest+frame.t},"grove",last.shot,rest,rest)} />
+    </div>;
+  }
   return <>
     <VoidField fighting={fighting} />
     {enter && <VoidEntrance enter={enter} story={isBossParty(game)} links={game.campaign?.rush ? game.campaign.brokenLinks : undefined} />}
@@ -242,8 +252,8 @@ function VoidEntrance({ enter, story, links }: { enter: () => void; story: boole
   </dialog>;
 }
 
-function Health({ taken, max, boss, rush = false, hp = Math.max(0,max-taken), bossName }: {
-  taken: number; max: number; boss: boolean; rush?: boolean; hp?:number; bossName?:string;
+function Health({ taken, max, boss, rush = false, hp = Math.max(0,max-taken), bossName, form }: {
+  taken: number; max: number; boss: boolean; rush?: boolean; hp?:number; bossName?:string; form?:1|2;
 }) {
   const previous = useRef(taken);
   const [damage, setDamage] = useState({ amount: 0, id: 0 });
@@ -259,9 +269,20 @@ function Health({ taken, max, boss, rush = false, hp = Math.max(0,max-taken), bo
       <strong>{name}</strong>
       <span>{hp}<small> / {max} HP</small></span>
     </div>
-    <div className="void-meter" role="meter" aria-label={rush ? "Your health, " + name : name + " HP"} aria-valuemin={0} aria-valuenow={hp} aria-valuemax={max}>
+    {form ? <div className="void-forms" role="group" aria-label="Magolor’s two forms">
+      {([1,2] as const).map(n=>{
+        const left = n < form ? 0 : n > form ? max : hp;
+        const fill = 100*left/max+"%";
+        return <div key={n} className="void-meter" data-active={n===form} role="meter"
+          aria-label={n===1 ? "Magolor, form 1 of 2" : "Magolor Soul, form 2 of 2"}
+          aria-valuemin={0} aria-valuemax={max} aria-valuenow={left}>
+          <i style={{width:fill}}/><i style={{width:fill}}/>
+        </div>;
+      })}
+      <small>Form {form} of 2</small>
+    </div> : <div className="void-meter" role="meter" aria-label={rush ? "Your health, " + name : name + " HP"} aria-valuemin={0} aria-valuenow={hp} aria-valuemax={max}>
       <i style={{ width }} /><i style={{ width }} />
-    </div>
+    </div>}
     {damage.amount>0 && <b aria-hidden="true" key={damage.id}>−{damage.amount}</b>}
   </div>;
 }
@@ -278,22 +299,32 @@ function VoidHUD({ battle, attacking }: { battle: VoidBattle; attacking: boolean
     const timer = window.setTimeout(() => setShowSoul(true),660);
     return () => window.clearTimeout(timer);
   },[battle.soulForm,battle.result,enabled]);
-  const depleted = battle.soulForm && !showSoul;
+  // The backdrop catches up with the awakening animation. HP and the
+  // active segment change with the hit, including any overflow damage.
+  const form = battle.twoForms ? battle.soulForm ? 2 : 1 : undefined;
+  if (battle.party && battle.result === "win") return null;
   if (battle.party) return <div className="void-hud" data-awake={battle.awake} data-party-boss="">
     <Soul battle={battle} attacking={attacking} castTime={castTime} />
     {!battle.result && <>
+      {battle.deckEmpty && <div className="void-last-sweets" role="status">
+        <strong>{battle.partyNext ? "Party after this turn" : "Sweets deck empty"}</strong>
+        {battle.beamExpired ? "Rift Beam can’t give Magolor another pick."
+          : battle.partyNext ? "Any remaining moves still count."
+          : "The party starts when someone ends a turn with no sweets left."}
+      </div>}
       <Invitations players={[battle.hero,battle.boss]}/>
-      <SpellEffects battle={battle} castTime={castTime} />
+      {!battle.beamExpired && <SpellEffects battle={battle} castTime={castTime} />}
     </>}
   </div>;
   return <div className="void-hud" aria-label="Duel health" role="group" data-awake={showSoul}>
     <Health taken={battle.heroMax - battle.heroHp} max={battle.heroMax} boss={false} rush={!!battle.rush} />
     <Soul battle={battle} attacking={attacking} castTime={castTime} />
-    <Health taken={battle.hero.score} max={battle.formMax} hp={depleted ? 0 : battle.formHp}
-      boss bossName={depleted ? "Magolor" : battle.formName} />
+    <Health taken={battle.hero.score} max={battle.formMax} hp={battle.formHp}
+      boss bossName={battle.formName} form={form} />
     <SpellEffects battle={battle} castTime={castTime} />
     <span className="void-readout" role="status" aria-atomic="true">
       You have {battle.heroHp} HP. {battle.formName} has {battle.formHp} HP.
+      {battle.twoForms && ` Form ${battle.soulForm ? 2 : 1} of 2. ${battle.bossHp} HP total.`}
     </span>
   </div>;
 }
@@ -305,7 +336,8 @@ function VoidEnding({ battle, status, report, finalHit, onRematch, onReturnToLob
   const result = useRef<HTMLElement>(null);
   const won = battle.result === "win";
   const rescued = won && battle.party && !battle.rush;
-  const [story, watch] = useState(rescued && !report?.previouslyCleared);
+  const firstRescue = rescued && !report?.previouslyCleared;
+  const [story, watch] = useState(firstRescue);
   const { play } = useGameSfx();
   useLayoutEffect(() => {
     if (story) return;
@@ -313,10 +345,10 @@ function VoidEnding({ battle, status, report, finalHit, onRematch, onReturnToLob
     if (rescued) play("victory", {volume:.65});
   }, [story, rescued, play]);
   if (story) return <CrownStory arena="grove" ending epilogue onDone={()=>watch(false)} />;
-  return <section ref={result} tabIndex={-1} className="void-ending" aria-labelledby="void-outcome">
+  return <section ref={result} tabIndex={-1} className="void-ending" data-rescued={rescued} aria-labelledby="void-outcome">
     <h2 id="void-outcome">
       <small>{won ? status.remaining ? "Stage clear" : "All clear" : "The Void"}</small>
-      {won ? battle.formName+" defeated" : battle.result === "draw" ? (battle.party ? "Tied at the party" : "Double knockout") : battle.formName+" wins"}
+      {rescued ? "Magolor is free!" : won ? battle.formName+" defeated" : battle.result === "draw" ? (battle.party ? "Tied at the party" : "Double knockout") : battle.formName+" wins"}
     </h2>
     {battle.party ? <PartyTotals players={[battle.hero,battle.boss]}/> : <p>{battle.max-battle.bossHp} damage dealt{battle.hero.score>battle.max && ` (+${battle.hero.score-battle.max} overkill)`}
       <span aria-hidden="true">✦</span>{battle.heroMax-battle.heroHp} taken{battle.boss.score>battle.heroMax && ` (+${battle.boss.score-battle.heroMax} overkill)`}
@@ -324,8 +356,9 @@ function VoidEnding({ battle, status, report, finalHit, onRematch, onReturnToLob
     </p>}
     {report && <StageRewards report={report} status={status} />}
     <div className="void-actions">
+      {firstRescue && <button type="button" disabled={busy} onClick={onReturnToLobby}>Stage select</button>}
       <button type="button" disabled={busy} onClick={onRematch} data-sfx="void-door">{won ? "Replay" : "Try again"}</button>
-      <button type="button" disabled={busy} onClick={onReturnToLobby}>Stage select</button>
+      {!firstRescue && <button type="button" disabled={busy} onClick={onReturnToLobby}>Stage select</button>}
       {rescued && <button type="button" disabled={busy} onClick={()=>watch(true)}>Replay scene</button>}
       <button type="button" disabled={busy} onClick={onLeaveRoom}>Exit game</button>
     </div>

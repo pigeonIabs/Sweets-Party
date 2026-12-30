@@ -1,6 +1,8 @@
 import masterCrown from "./campaign/art/master-crown.png";
 import { marketGrid } from "./game/marketGrid";
+import { formatCount } from "./game/formatCount";
 import { bossPartyResult, isBossParty } from "./game/bossParty";
+import { giftPoints, linksTo, printedPoints, servingPair } from "./game/serving";
 import { crownBattle, freed, marketThreat, attackNames, type CrownAttack } from "./game/crown";
 import soulPortrait from "./campaign/art/soul-portrait.webp?no-inline";
 import { isVoidDuel, voidBattle } from "./game/voidBattle";
@@ -8,7 +10,7 @@ import { useBossImpact } from "./campaign/useVoidImpact";
 import { BoardDepth } from "./campaign/VoidBoard";
 import { SnaredChip, useSnareSlots, type SnareGrip } from "./campaign/GroveSnare";
 import { SpellIcon, SpellNotice } from "./campaign/VoidMarks";
-import { beamPicks, inBlackHole, spellHint, spellName, type Spell } from "./game/voidMagic";
+import { beamPicks, inBlackHole, pendingThorns, spellHint, spellName, type Spell } from "./game/voidMagic";
 import { GoalTracker, StageFinish, StageRewards } from "./campaign/StageGoal";
 import { StoryLandscape } from "./campaign/StoryLandscape";
 import { CaseButton, Pin, WornPin } from "./campaign/Prizes";
@@ -78,6 +80,7 @@ import {
   maxPlayerCountForMode,
   pendingSetupDraftPlayers,
   scoreGuestForPlayer,
+  rivalGuestValues,
   setupDraftForPlayer,
   storageLimitForGame,
 } from "./game/logic";
@@ -142,7 +145,7 @@ import { createRoomStore, normalizeRoomCode, type OnlineTunnelStatus } from "./l
 import type { RoomPreviewInfo } from "./lib/p2pRoom";
 import { DebugErrorBoundary } from "./components/DebugErrorBoundary";
 import { RoomErrorBoundary } from "./components/RoomErrorBoundary";
-import { MusicNote, SpeakerIcon } from "./components/CafeAudio";
+import { MusicNote, MusicSettingsProvider, SoundSettingsControls } from "./components/CafeAudio";
 import { useGameSfx, type GameSfxCue } from "./components/GameSfx";
 import { CardMotionLayer } from "./components/CardMotionLayer";
 import { DropPouch } from "./components/DropPouch";
@@ -638,6 +641,9 @@ export default function App() {
   };
   const [goalRequest, requestGoal] = useState<{ id: string } | null>(null);
   const [soloSession, setSoloSession] = useState<SoloSession | null>(null);
+  // Review replies update the session without restarting the rival's AI timer.
+  const reviewSession = useRef(soloSession);
+  useLayoutEffect(()=>{ reviewSession.current = soloSession; },[soloSession]);
   const [landingDestination, setLandingDestination] = useState<LandingDestination>(
     roomCodeField ? "party" : linkedRush ? "menu" : linkedStage ? "campaign" : "home",
   );
@@ -1019,8 +1025,14 @@ export default function App() {
     });
     return { unlocked, fresh };
   }, []);
-  const visibleNotice = achievementNotice?.fromEditor || (!inVoid && !crown) || (game?.phase === "finished" && !impact)
+  // StageRewards already presents the full prize list on the scorecard.
+  // Retire the duplicate immediately so it cannot follow us back to the map.
+  const showingRewards = !!currentStage && game?.phase === "finished" && !achievementNotice?.fromEditor;
+  const visibleNotice = !showingRewards && (achievementNotice?.fromEditor || (!inVoid && !crown) || (game?.phase === "finished" && !impact))
     ? achievementNotice : null;
+  useEffect(() => {
+    if (showingRewards && achievementNotice) setAchievementNotice(null);
+  }, [showingRewards, achievementNotice]);
   useEffect(() => {
     if (!visibleNotice) return;
     const timeout = window.setTimeout(() => setAchievementNotice(null), 4200);
@@ -1752,22 +1764,23 @@ export default function App() {
           const actorUid = myPlayer.uid;
           const roomCodeForSave = activeRoomCode;
           const cachedOptions = learningOptions.length ? learningOptions : undefined;
-          let shouldAnalyzeAsync = false;
+          // React may defer the updater. Schedule the worker from this
+          // submitted position, independently of when React renders it.
+          const session = reviewSession.current;
+          const review = !cachedOptions && session && needsDecisionAnalysis(session, preGame, action, actorUid, next.lastAction)
+            ? session : null;
           setSoloSession(current => {
             if (!current) return current;
             const updated = captureSoloAction(current, preGame, action, actorUid, next.lastAction, cachedOptions);
-            if (!cachedOptions && needsDecisionAnalysis(updated, preGame, action, actorUid, next.lastAction)) {
-              shouldAnalyzeAsync = true;
-            }
             if (updated !== current) saveSoloSession(roomCodeForSave, updated);
             return updated;
           });
-          if (shouldAnalyzeAsync) {
+          if (review) {
             void analyzeLearningOptionsAsync(preGame).then((options) => {
-              if (!options.length) return;
+              if (!options.length || roomCodeRef.current !== roomCodeForSave) return;
               setSoloSession(current => {
-                if (!current) return current;
-                const updated = applySoloDecision(current, preGame, action, actorUid, options);
+                if (!current || roomCodeRef.current !== roomCodeForSave) return current;
+                const updated = applySoloDecision(current, preGame, action, actorUid, options, review);
                 if (updated !== current) saveSoloSession(roomCodeForSave, updated);
                 return updated;
               });
@@ -2054,6 +2067,7 @@ export default function App() {
   );
   return (
     <Wardrobe.Provider value={wardrobe}>
+    <MusicSettingsProvider voidCombat={arena === "void" && !enteringVoid && game?.phase === "making"}>
     <div className="cottage-app" data-map={onMap || undefined} data-view={view} data-jukebox={bossMusicLocked ? undefined : jukeboxVisit ?? undefined}
       data-free-play={soloPlay && !campaignPlay || undefined}
       data-ready={(view === "campaign" && !jukeboxVisit) || tableReady}
@@ -2178,7 +2192,7 @@ export default function App() {
           onStartGame={handleStartGame}
         />
       ) : (
-        <RoomErrorBoundary roomCode={room.code} solo={soloPlay} onReset={handleResetRoomView}>
+        <RoomErrorBoundary roomCode={room.code} solo={soloPlay} fight={!!(voidField || crownField)} onReset={handleResetRoomView}>
           <GameRoom
             key={room.code}
             album={soloPlay && !rushRoom && !game.campaign?.rush ? soloProgress : undefined}
@@ -2215,7 +2229,7 @@ export default function App() {
       {rush.view && (!rush.view.active || (game?.phase === "finished" && !impact)) && (
         <Suspense fallback={<div className="campaign-loading" role="status">Opening Boss Rush…</div>}>
           <BossRush slot={rush.view.slot} stages={soloProgress.stages} result={rush.view.active} invalid={rush.view.invalid}
-            notice={rush.view.notice} onContinue={rush.resume} onClose={closeRush}
+            notice={rush.view.notice} onContinue={rush.resume} onClose={closeRush} onPractice={rush.practice} finalHit={finalHit}
             onStart={() => rush.start({ ...initialProfileForAvatar(profileAvatar, profileFlame, profilePin, preferredBoard), displayName })} />
         </Suspense>
       )}
@@ -2284,6 +2298,7 @@ export default function App() {
       )}
       </div>
     </div>
+    </MusicSettingsProvider>
     </Wardrobe.Provider>
   );
 }
@@ -2440,7 +2455,6 @@ const SettingsMenu = memo(function SettingsMenu(props: {
     if (!props.canUseCheats || (tab === "trainer" && !hasTrainer)) setTab("game");
   }, [props.canUseCheats, hasTrainer, tab]);
 
-  const volume = Math.round(props.sfxVolume * 100) + "%";
   return (
     <div className="c1v" ref={menuRef}>
       <button ref={trigger} aria-expanded={open} aria-label="Settings" title="Settings"
@@ -2492,19 +2506,9 @@ const SettingsMenu = memo(function SettingsMenu(props: {
                   <span className="starry-toggle">{props.learningMode ? "On" : "Off"}</span>
                 </button>
               </div>}
-              <div className="starry-row starry-line starry-sound">
-                <button type="button" aria-pressed={props.sfxMuted} className="starry-title"
-                  aria-label={props.sfxMuted ? "Unmute sound effects" : "Mute sound effects"}
-                  title={props.sfxMuted ? "Unmute sound effects" : "Mute sound effects"}
-                  onClick={() => props.onSfxMutedChange(!props.sfxMuted)}>
-                  <SpeakerIcon muted={props.sfxMuted} /> Effects
-                </button>
-                <input aria-label="Sound effects volume" disabled={props.sfxMuted}
-                  max="1" min="0" step="0.02" type="range" value={props.sfxVolume}
-                  style={{ "--volume": volume } as CSSProperties}
-                  aria-valuetext={volume} onChange={event => props.onSfxVolumeChange(event.currentTarget.valueAsNumber)} />
-                <output>{volume}</output>
-              </div>
+              <SoundSettingsControls muted={props.sfxMuted} volume={props.sfxVolume}
+                toggleMuted={() => props.onSfxMutedChange(!props.sfxMuted)}
+                setVolume={props.onSfxVolumeChange} />
               <button aria-pressed={props.debugOpen} className="starry-debug" type="button"
                 onClick={() => props.onDebugChange(!props.debugOpen)}>Debug {props.debugOpen ? "On" : "Off"}</button>
             </>}
@@ -3667,6 +3671,9 @@ function GameRoom(input: {
   const props = { ...input, onAction };
   const duel = voidBattle(props.game);
   const crown = crownBattle(props.game);
+  // End the party's screen-wide flights before revealing the stage note
+  // or rescue scene. The result itself identifies the final guest.
+  const stageResult = !!props.currentStage && props.game.phase === "finished";
   const sharedSelection = selectedRoomIngredient(props.room);
   const selectedMarketTokenId = sharedSelection?.source === "market" ? sharedSelection.token.id : null;
   const setSelectedMarketTokenId = (tokenId: string | null) => { void props.onAction({ type: "selectToken", source: "market", tokenId, toggle: false }); };
@@ -3749,8 +3756,8 @@ function GameRoom(input: {
             {props.game.phase !== "party" && <RecentActivity entries={props.game.log} />}
           </>
         )}
-        {!duel?.result && !crown?.result && <HelperReminder game={props.game} />}
-        {(!crown || crown.party) && <DeckEmptyWarning game={props.game} />}
+        {props.game.phase === "making" && !duel?.result && !crown?.result && <HelperReminder game={props.game} />}
+        {!duel && (!crown || crown.party) && <DeckEmptyWarning game={props.game} />}
         <OpeningDraftWaiting game={props.game} perspectivePlayerUid={props.perspectivePlayerUid} />
         {props.game.phase === "finished" && crown && props.currentStage ? (
           <Suspense fallback={null}>
@@ -3764,7 +3771,7 @@ function GameRoom(input: {
           </Suspense>
         ) : props.game.phase === "finished" ? (
           <div className="final-game-stage">
-            <div className="final-party-underlay" aria-hidden="true" inert>
+            {!stageResult && <div className="final-party-underlay" aria-hidden="true" inert>
               <PartyMode
                 busy={props.busy}
                 cheatMode={false}
@@ -3775,7 +3782,7 @@ function GameRoom(input: {
                 onAction={props.onAction}
                 onCheatAction={props.onCheatAction}
               />
-            </div>
+            </div>}
             <FinalResults
               busy={props.busy}
               currentStage={props.currentStage}
@@ -3844,7 +3851,7 @@ function GameRoom(input: {
           onAction={props.onAction}
         />
       ) : null}
-      {!duel?.result && <CardMotionLayer
+      {!stageResult && !duel?.result && <CardMotionLayer
         movement={props.room.lastAction ? props.room.lastAction.movement : props.game.lastCardMovement}
         service={crown?.fight.arena === "summit" && props.game.phase === "making" && !crown.result ? {
           remaining:props.game.recipeDeck.length,
@@ -3855,7 +3862,7 @@ function GameRoom(input: {
         } : undefined}
         groveCards={crown?.fight.arena === "grove" && props.game.phase === "making" ? props.game.recipeDeck.length : undefined}
       />}
-      {!duel && <RecipeFinishLayer game={props.game} roomCode={props.room.code} />}
+      {!stageResult && !duel && <RecipeFinishLayer game={props.game} roomCode={props.room.code} />}
     </main>
     </RoomPresentationContext.Provider>
   );
@@ -3918,7 +3925,7 @@ function GameRibbon(props: {
   return (
     <div className={`cs ${ownsTurn && props.game.phase !== "finished" ? "is-your-turn" : ""}`}>
       <div>
-        <p className="c1a">{props.room.settings.mode === "solo" ? "Saved locally" : `Room ${props.room.code}`}</p>
+        <p className="c1a">{props.game.campaign?.rush?.practice ? "Unranked practice" : props.room.settings.mode === "solo" ? "Saved locally" : `Room ${props.room.code}`}</p>
         <h2 ref={turnHeadingRef} className={turnFlight ? "is-turn-flight-active" : ""} aria-live="polite">
           {turnHeadline(props.game, props.isMyTurn, props.isDraftTurn)}
         </h2>
@@ -4005,7 +4012,7 @@ function GameRibbon(props: {
           </button>
         ) : null}
         <button className="c8" type="button" onClick={() => void props.onLeaveRoom()}>
-          {props.campaign && props.game.phase !== "finished" ? "Save & exit"
+          {props.game.campaign?.rush?.practice ? <><small className="practice-tag">Unranked</small> Exit practice</> : props.campaign && props.game.phase !== "finished" ? "Save & exit"
             : props.room.settings.mode === "solo" ? "Exit game" : "Leave Room"}
         </button>
       </div>
@@ -4418,7 +4425,7 @@ function CheatScoreEditor(props: {
   };
 
   if (!props.enabled) {
-    return <span className="cheat-score-readout" aria-label={`${props.score} points`}>{props.score}</span>;
+    return <span className="cheat-score-readout" aria-label={formatCount(props.score, "point")}>{props.score}</span>;
   }
 
   if (editing) {
@@ -4842,23 +4849,29 @@ function HelperReminder(props: {
     return null;
   }
 
+  const damage = !isBossParty(props.game) && !!(props.game.campaign?.crown || isVoidDuel(props.game));
+  const rival = props.game.currentPlayerIndex ? activePlayer(props.game).displayName : undefined;
   return (
     <div className="helper-reminder" key={notice.eventKey} role="status" aria-live="polite">
       <strong>{HELPERS[notice.helper].label}</strong>
-      <span>{isVoidDuel(props.game) || props.game.campaign?.crown
-        ? bossHelperHint(notice.helper,isBossParty(props.game),props.game.currentPlayerIndex ? activePlayer(props.game).displayName : undefined)
+      <span>{props.game.campaign
+        ? campaignHelperHint(notice.helper, !damage, rival)
         : HELPERS[notice.helper].activation}</span>
     </div>
   );
 }
 
-function bossHelperHint(helper: HelperType, party:boolean, rival?:string) {
+function campaignHelperHint(helper: HelperType, points:boolean, rival?:string) {
   switch (helper) {
     case "bandana": return rival ? rival+" gets 2 Universal Drops" : "Gain 2 Universal Drops";
     case "kirby": return rival ? rival+" takes every available chip" : "Take every available chip";
-    case "dedede": return "3 extra picks · New chips on " + (rival ? "their" : "your") + (party ? " sweets score 2 points each" : " sweets deal 2 damage each");
-    case "meta": return party ? "3 extra picks · Give new chips to rivals for 3 points each"
-      : "3 extra picks · Give new chips to the other side for 3 damage each";
+    case "dedede":
+    case "meta": {
+      if (points && !rival) return HELPERS[helper].activation;
+      const value = helper === "dedede" ? 2 : 3;
+      const target = helper === "dedede" ? (rival ? "on their sweets" : "on your sweets") : "given away";
+      return `3 extra picks · ${value} ${points ? "points" : "damage"} per new board chip ${target}. Trades give no bonus.`;
+    }
   }
 }
 
@@ -4972,7 +4985,7 @@ function TurnTimer(props: {
 
   const secondsLeft = Math.max(0, Math.ceil((deadlineAt - now) / 1000));
   return (
-    <span className="turn-timer" role="timer" aria-label={`${secondsLeft} seconds remain`}>
+    <span className="turn-timer" role="timer" aria-label={secondsLeft === 1 ? "1 second remains" : `${secondsLeft} seconds remain`}>
       {`0:${String(secondsLeft).padStart(2, "0")}`}
     </span>
   );
@@ -5029,6 +5042,7 @@ function PartyMode(props: {
                 canPick={canPick}
                 currentPlayer={current}
                 guest={guest}
+                game={props.game}
                 key={guest.instanceId}
                 sourceIndex={index}
                 onPick={() => void props.onAction({ type: "pickGuest", guestId: guest.instanceId })}
@@ -5093,6 +5107,7 @@ function PartyMode(props: {
 }
 
 function GuestChoiceCard(props: {
+  game: GameSnapshot;
   album?: SoloProgress;
   busy: boolean;
   canPick: boolean;
@@ -5103,7 +5118,10 @@ function GuestChoiceCard(props: {
 }) {
   const projectedPoints = scoreGuestForPlayer(props.currentPlayer, props.guest);
   const entry = scoringInvitation(props.album, props.guest.id, projectedPoints);
-  const hint = entry && "Invite " + props.guest.name + " to earn this pin at the end of the game.";
+  const rivals = !projectedPoints && props.canPick ? rivalGuestValues(props.game,props.guest) : [];
+  const hint = entry ? "Invite " + props.guest.name + " to earn this pin at the end of the game."
+    : rivals.length ? "Inviting this guest keeps these points from your rivals. " +
+      rivals.map(rival=>`${rival.name} +${rival.points}`).join(" · ") : undefined;
 
   return (
     <div className={`guest-choice-tooltip-anchor ${guestClassName(props.guest)}`}>
@@ -5123,6 +5141,7 @@ function GuestChoiceCard(props: {
       <span className="guest-choice-caption">
         <strong>{props.guest.name}</strong>
         <small>+{projectedPoints} {projectedPoints === 1 ? "point" : "points"}</small>
+        {rivals.length > 0 && <b className="guest-block" title={hint}>Block {rivals[0].points} · {rivals[0].name}</b>}
       </span>
     </div>
   );
@@ -5220,7 +5239,8 @@ function PartyPlayerPanel(props: {
 }) {
   const counts = countRecipesByColor(props.player.completedRecipes);
   const liveGuestScore = props.game.phase === "finished" ? props.player.guestScore : props.player.guests.reduce((sum, guest) => sum + scoreGuestForPlayer(props.player, guest, counts), 0);
-  const sweetScore = props.game.phase === "finished" ? props.player.score - props.player.guestScore : props.player.score;
+  const cooking = props.game.phase === "finished" ? props.player.score - props.player.guestScore : props.player.score;
+  const printed = printedPoints(props.player.completedRecipes);
   const totalScore = props.game.phase === "finished" ? props.player.score : props.player.score + liveGuestScore;
   const isCurrent = props.game.phase === "party" && activePlayer(props.game).uid === props.player.uid;
   const invites = useRef<HTMLDivElement>(null);
@@ -5257,14 +5277,16 @@ function PartyPlayerPanel(props: {
       </div>
 
       <div className="party-score-line">
-        <span>Sweets <b>{sweetScore}</b></span>
+        <span className="party-cooking" title="Cooking includes printed points, gifts and bonuses.">Cooking <b>{cooking}</b>
+          <small>Printed <b>{printed}</b></small>
+        </span>
         <span>Guests <b>{liveGuestScore}</b></span>
         <span><i aria-hidden="true">♥</i> <span className="visually-hidden">Hearts</span>{props.player.hearts}</span>
       </div>
 
       <div className="party-color-line" aria-label={`${props.player.displayName} sweets by color`}>
         {(["pink", "blue", "yellow", "brown"] as SweetColor[]).map((color) => (
-          <span className={`party-color-chip recipe-${color}`} key={color} title={`${counts[color]} ${color} sweets`}>
+          <span className={`party-color-chip recipe-${color}`} key={color} title={formatCount(counts[color], `${color} sweet`)}>
             <span className="visually-hidden">{color}</span>{counts[color]}
           </span>
         ))}
@@ -5329,7 +5351,7 @@ function GuestMiniCard(props: {
           tooltip.anchorRef.current = node;
         }}
         tabIndex={0}
-        aria-label={`${props.guest.name}, ${props.points} points`}
+        aria-label={`${props.guest.name}, ${formatCount(props.points, "point")}`}
         aria-describedby={tooltip.visible ? tooltip.id : undefined}
         onPointerEnter={tooltip.show}
         onPointerLeave={tooltip.hide}
@@ -5426,6 +5448,16 @@ function FinalPlacementFireworks() {
   );
 }
 
+function finalInvite(game: GameSnapshot, viewer: string | null) {
+  const move = game.lastCardMovement;
+  if (move?.kind !== "guest" || !move.targetInstanceId) return;
+  const host = game.players.find(player => player.uid === move.targetPlayerUid);
+  const guest = host?.guests.find(card => card.instanceId === move.targetInstanceId);
+  if (!host || !guest) return;
+  const who = host.uid === viewer ? "You" : host.displayName;
+  return `${who} ${move.source === "guestDeck" ? "drew" : "invited"} ${guest.name} (+${scoreGuestForPlayer(host, guest)})`;
+}
+
 function FinalResults(props: {
   busy: boolean;
   currentStage: StageStatus | null;
@@ -5458,6 +5490,7 @@ function FinalResults(props: {
   const awardedMedal = medalTierForRank(awardedRank);
   const tied = standings.filter((player) => player.score === awardedPlayer?.score).length > 1;
   const finish = props.currentStage;
+  const lastInvite = finish && finalInvite(props.game, props.perspectivePlayerUid);
   const headline = perspectivePlayer
     ? awardedRank === 1
       ? winners.length > 1
@@ -5501,7 +5534,7 @@ function FinalResults(props: {
               <h2 id="final-results-heading">{headline}</h2>
               <div className="award-ribbon">
                 {awardedRank === 1 && <strong>{placement}</strong>}
-                <span>{awardedPlayer?.score ?? 0} points</span>
+                <span>{formatCount(awardedPlayer?.score ?? 0, "point")}</span>
               </div>
             </div>
           </AwardCollection>
@@ -5531,14 +5564,15 @@ function FinalResults(props: {
           {standings.map((player) => {
             const rank = rankFor(player);
             const makingScore = player.score - player.guestScore;
-            const recipePoints = player.completedRecipes.reduce((total, recipe) => total + recipe.points, 0);
+            const recipePoints = printedPoints(player.completedRecipes);
             const kitchenBonus = makingScore - recipePoints;
             const isPerspective = player.uid === props.perspectivePlayerUid;
-            const movement = props.game.lastCardMovement;
-            const playerMedal = medalTierForRank(rank);
+            const movement = finish ? null : props.game.lastCardMovement;
+            const stageTie = !!finish && winners.length > 1 && rank === 1;
+            const playerMedal = stageTie ? undefined : medalTierForRank(rank);
             return (
               <li
-                className={`${rank === 1 ? "is-winner" : ""} ${isPerspective ? "is-you" : ""}`}
+                className={`${rank === 1 && !stageTie ? "is-winner" : ""} ${isPerspective ? "is-you" : ""}`}
                 data-medal={playerMedal}
                 data-party-player-uid={player.uid}
                 key={player.uid}
@@ -5551,7 +5585,7 @@ function FinalResults(props: {
                       <>
                         {playerMedal && <img src={medalArt(playerMedal)} alt={`${medalTierLabel(playerMedal)} medal`} />}
                         <strong>{player.displayName}{isPerspective && <small> (you)</small>}</strong>
-                        <span>{ordinal(rank)}</span>
+                        <span>{stageTie ? "Tied" : ordinal(rank)}</span>
                       </>
                     }
                   >
@@ -5560,24 +5594,24 @@ function FinalResults(props: {
                     </span>
                   </AwardCollection>
                 </div>
-                <strong className="final-standing__score">{player.score} <small>pts</small></strong>
+                <strong className="final-standing__score">{player.score} <small>{player.score === 1 ? "pt" : "pts"}</small></strong>
                 <div className="score-mix" aria-hidden="true">
                   <i style={{ flex: Math.max(0, makingScore) }} />
                   <i style={{ flex: Math.max(0, player.guestScore) }} />
                 </div>
                 <div className="standing-split">
-                  <span>Sweets <b>{makingScore}</b></span>
+                  <span>Cooking <b>{makingScore}</b></span>
                   <span>Guests <b>{player.guestScore}</b></span>
                 </div>
-                <p>{recipePoints} recipe points · {kitchenBonus} other · <span aria-label={`${player.hearts} hearts`}>♥ {player.hearts}</span></p>
+                <p>{recipePoints} printed · {kitchenBonus} other · <span aria-label={formatCount(player.hearts, "heart")}>♥ {player.hearts}</span></p>
               </li>
             );
           })}
         </ol>
 
         <p className="final-results__totals">
-          {servedCount} sweets served <span aria-hidden="true">✦</span> {invitedCount} guests invited
-          <small>Card designs · {RECIPE_LIBRARY.length} sweets and {GUEST_LIBRARY.length} guests</small>
+          {formatCount(servedCount, "sweet")} served <span aria-hidden="true">✦</span> {formatCount(invitedCount, "guest")} invited
+          <small>{lastInvite || <>Card designs · {RECIPE_LIBRARY.length} sweets and {GUEST_LIBRARY.length} guests</>}</small>
         </p>
         {props.solo && props.soloReport && <SoloPostgamePanel report={props.soloReport} />}
       </div>
@@ -5594,8 +5628,12 @@ function SoloPostgamePanel(props: { report: SoloPostgameReport }) {
           <span><b>{props.report.outcome.passed ? "Cleared" : "Progress saved"}</b><small>{props.report.outcome.progressLabel}</small></span>
         </header>
       ) : null}
-      <details className="cafe-notes">
-        <summary><CafeCoach />Café Coach · {props.report.headline}</summary>
+      <details className="cafe-notes" onToggle={event => {
+        if (props.report.stageStatus && event.currentTarget.open) {
+          event.currentTarget.scrollIntoView({ block: "nearest", inline: "nearest" });
+        }
+      }}>
+        <summary><CafeCoach /><span className="cafe-notes__headline">Café Coach · {props.report.headline}</span></summary>
         <div className="solo-postgame__coach">
           <header>
             <p>{props.report.summary}</p>
@@ -5612,9 +5650,9 @@ function SoloPostgamePanel(props: { report: SoloPostgameReport }) {
               ))}
             </ol>
           ) : props.report.measuredDecisions > 0 ? (
-            <p className="solo-postgame__clean-service">Every measured decision stayed on the preferred line.</p>
+            <p className="solo-postgame__clean-service">No large differences among the choices the coach graded.</p>
           ) : (
-            <p className="solo-postgame__clean-service">Complete a full service to unlock detailed decision coaching.</p>
+            <p className="solo-postgame__clean-service">The coach had no graded choices to compare in this game.</p>
           )}
         </div>
         <dl className="solo-postgame__stats">
@@ -5733,7 +5771,7 @@ function GameTable(props: {
 }) {
   const canDraw = props.game.phase === "making" && props.isMyTurn && hasAvailableMarketPick(props.game);
   const duel = voidBattle(props.game);
-  const spell = duel?.defending ? duel.magic?.spell : undefined;
+  const spell = duel?.defending && !duel.beamExpired ? duel.magic?.spell : undefined;
   const roots = useSnareSlots(props.game);
   const grid = marketGrid(props.game, props.game.campaign?.crown?.buried);
   const threat = marketThreat(props.game);
@@ -5792,13 +5830,16 @@ function GameTable(props: {
 
   return (
     <section className="ci ct" aria-label="Main board">
-      {duel && <SpellNotice party={duel.party} spell={spell} defending={duel.defending} bonus={beamPicks(props.game)} />}
+      {duel && !duel.beamExpired && <SpellNotice party={duel.party} spell={spell} defending={duel.defending} bonus={beamPicks(props.game)} />}
       <div className="c1c">
         {duel && <BoardDepth face="market" />}
         <ArtImage className="c2b" src={BOARD_ASSETS.mainFront} alt="Kirby's Sweets Party main board" eager decoding="sync" />
         {props.game.campaign?.crown?.arena==="grove" && <canvas className="grove-tips" aria-hidden="true" />}
         <ScoreTrack game={props.game} perspectivePlayerUid={props.perspectivePlayerUid} profileAvatar={props.profileAvatar} />
         <div className="c4" aria-label="Ingredients">
+          {spell?.kind === "beam" && !spell.result && (
+            <b className="beam-key" data-shield={!spell.grid} aria-hidden="true">{beamAction(spell)}</b>
+          )}
           {roots?.released.map(({id, vine}) => {
             const slot = grid.indexOf(id);
             return slot >= 0 && (
@@ -5849,15 +5890,16 @@ function GameTable(props: {
 
 function SweetsDeck(props: { game: GameSnapshot }) {
   const count = props.game.recipeDeck.length;
+  const remaining = count === 1 ? "1 sweet card remains" : `${count} sweet cards remain`;
   if (props.game.phase === "making" && props.game.campaign?.crown?.arena === "grove") {
     return <span className="visually-hidden">
-      {count} sweet card{count === 1 ? "" : "s"} remain on the stump.
+      {remaining} on the stump.
     </span>;
   }
   return (
     <aside
       className={`sweets-deck ${count === 0 ? "is-empty" : ""}`}
-      aria-label={`${count} sweet card${count === 1 ? "" : "s"} remain in the deck.`}
+      aria-label={`${remaining} in the deck.`}
     >
       <span className="sweets-deck__stack" data-card-source="sweet-deck" aria-hidden="true">
         {isVoidDuel(props.game)
@@ -5870,6 +5912,10 @@ function SweetsDeck(props: { game: GameSnapshot }) {
         setting={isVoidDuel(props.game) ? "void" : props.game.campaign?.crown?.arena === "summit" ? "summit" : "table"} />}
     </aside>
   );
+}
+
+function beamAction(spell: Spell) {
+  return spell.grid ? "Avoid" : "Take first";
 }
 
 function MarketToken(props: {
@@ -5889,10 +5935,16 @@ function MarketToken(props: {
   onTake: () => void;
 }) {
   const helper = props.token.kind === "helper" ? HELPERS[props.token.helper] : null;
+  const helperInfo = props.bossTable && props.token.kind === "helper"
+    ? campaignHelperHint(props.token.helper, props.bossTable === "party")
+    : helper?.hover;
   const sinking = !!props.root && props.root.pull >= 0;
   const [showHelperInfo, setShowHelperInfo] = useState(false);
+  const beam = props.spell?.kind === "beam" ? beamAction(props.spell) : undefined;
   const mark = props.preview ? (props.preview==="open" ? "Stays open" : "Closes in the black hole")
-    : props.threat==="hammer" && props.bossTable==="party" ? "Hammer feast ingredient"
+    : props.threat==="hammer" ? props.bossTable==="party" ? "Hammer feast ingredient. Use on your board or Meta Knight’s"
+      : "Hammer slam target. Take either marked chip by pick 2"
+    : props.threat==="raid" ? "Waddle Dee raid target. Take by pick 2"
     : props.spell ? spellName[props.spell.kind] + ". " + spellHint(props.spell)
     : props.threat ? attackNames[props.threat] + " target" : "";
 
@@ -5918,14 +5970,15 @@ function MarketToken(props: {
         onPointerDown={props.onPointerDown}
         onPointerEnter={() => {if(helper)setShowHelperInfo(true);props.onPreview?.(props.token.id)}}
         onPointerLeave={() => {setShowHelperInfo(false);props.onPreview?.(null)}}
-        title={[helper?.hover ?? describeToken(props.token),mark].filter(Boolean).join(" · ")}
+        title={[helperInfo ?? describeToken(props.token),mark].filter(Boolean).join(" · ")}
         style={props.style}
       >
         {props.root
           ? <SnaredChip src={tokenArt(props.token)} {...props.root} />
           : <img src={tokenArt(props.token)} alt="" />}
         <span>{describeToken(props.token)}</span>
-        {props.spell && <SpellIcon kind={props.spell.kind} target />}
+        {beam ? <b className="beam-tag" data-shield={!props.spell?.grid} aria-hidden="true">{beam}</b>
+          : props.spell && <SpellIcon kind={props.spell.kind} target />}
         
         {!sinking && props.token.kind === "ingredient" && props.demand && (props.demand.red > 0 || props.demand.normal > 0) ? (
           <span
@@ -5941,9 +5994,11 @@ function MarketToken(props: {
         ? createPortal(
             <div className="helper-hover-banner" id={`helper-tip-${props.token.id}`} role="tooltip">
               <strong>{helper.label}</strong>
-              <span>{props.bossTable && props.token.kind==="helper" ? bossHelperHint(props.token.helper,props.bossTable==="party") : helper.hover}</span>
+              <span>{helperInfo}</span>
             </div>,
-            props.bossTable ? document.querySelector(".cottage-app[data-void],.cottage-app[data-crown] .c1u") ?? document.body : document.body,
+            document.querySelector(props.bossTable
+              ? ".cottage-app[data-void],.cottage-app[data-crown] .c1u"
+              : ".cottage-app[data-story-table] .phase-making") ?? document.body,
           )
         : null}
     </>
@@ -6326,12 +6381,13 @@ function PlayerKitchenBoard(props: {
     if (leftId && rightId && !isRecipeSwapAnimating) setRecipeDisplayOrder([rightId, leftId]);
   };
   const inVoid = isVoidDuel(props.game);
+  const pending = inVoid && props.player.seat === 1 ? pendingThorns(props.game) : 0;
   const fight = props.game.campaign?.crown;
   const liberated = fight && !isBossParty(props.game) && freed(fight, props.player.seat);
   const boardHeading = (
     <div
       className="cd"
-      title={`${props.player.displayName}: ${props.player.score} points, ${props.player.completedRecipes.length} served. Pink ${counts.pink}, Blue ${counts.blue}, Yellow ${counts.yellow}, Brown ${counts.brown}.`}
+      title={`${props.player.displayName}: ${formatCount(props.player.score, "point")}, ${props.player.completedRecipes.length} served. Pink ${counts.pink}, Blue ${counts.blue}, Yellow ${counts.yellow}, Brown ${counts.brown}.`}
     >
       <span className={profileBadgeClassName}>
         <PlayerAvatarImage player={props.player} profileAvatar={props.profileAvatar}
@@ -6357,6 +6413,7 @@ function PlayerKitchenBoard(props: {
             }
           />
           <small>pts</small>
+          {pending > 0 && <b className="thorn-pending" role="status" title="Magolor gets these points at the end of your turn. Return a thorn chip to reduce them.">+{pending} pending</b>}
         </span>
       </span>
     </div>
@@ -6523,15 +6580,16 @@ function PlayerKitchenBoard(props: {
                 const canStoreSelectedHand = Boolean(!token && canUseStorage && selectedHandToken);
                 const canStoreSelectedMarket = Boolean(!token && canUseStorage && props.selectedMarketToken && props.ingredientInteractionMode === "place");
                 const canUseStoredToken = canUseStorage && props.game.turnHand.length === 0;
+                const raided = token && fight?.move?.kind==="raid" && !fight.move.result && fight.move.type
+                  && fight.move.marks.includes(token.id);
                 return (
                   <button
-                    aria-label={token ? `${describeToken(token)} on the Table` : "Empty Table space"}
+                    aria-label={token ? `${describeToken(token)} on the Table${raided ? ". Raid target. Use by pick 2" : ""}` : "Empty Table space"}
                     aria-pressed={Boolean(token && props.selectedToken?.source === "reserve" && props.selectedToken.token.id === token.id)}
                     className={`conversion-slot classic-table-slot ${token ? "is-filled" : "is-empty"} ${token && props.selectedToken?.source === "reserve" && props.selectedToken.token.id === token.id ? "is-selected" : ""}`}
                     data-learning-token-id={token?.id}
                     data-learning-token-source={token ? "reserve" : undefined}
-                    data-crown-mark={token && fight?.move && !fight.move.result && fight.move.type &&
-                      fight.move.marks.includes(token.id) ? fight.move.kind : undefined}
+                    data-crown-mark={raided ? "raid" : undefined}
                     key={index}
                     type="button"
                     disabled={props.busy || !props.isMyTurn || !isActivePlayerBoard || (token ? !canUseStoredToken : !canStoreSelectedHand && !canStoreSelectedMarket)}
@@ -6704,6 +6762,7 @@ function ClassicRecipeColumns(props: {
 
   const attack = props.game.campaign?.crown?.move;
   const appleSlot = attack?.kind==="apple" && !attack.result ? attack.slot : undefined;
+  const raidSlot = attack?.kind==="raid" && !attack.result ? attack.slot : undefined;
   return (
     <div className={`classic-recipe-columns ${props.swapping ? "is-swapping" : ""}`} aria-label={`${props.player.displayName} recipe ingredient columns`}>
       {props.recipes.flatMap((recipe, recipeIndex) => {
@@ -6790,13 +6849,15 @@ function ClassicRecipeColumns(props: {
           const visibleSlots = group.slots.filter(slot => slot.filled || slot.slotId===appleSlot);
           const filledSlots = visibleSlots.map((slot, filledIndex) => {
             const marked = slot.slotId===appleSlot;
+            const raided = slot.slotId===raidSlot;
             const label = INGREDIENTS[slot.filled?.type ?? slot.type].label;
             return (
               <span
-                aria-label={`${marked ? "Apple drop target, " : ""}${label} ${slot.filled ? "placed " : "space "}on ${recipeDisplayName(recipe)}`}
-                role={marked ? "img" : undefined}
+                aria-label={`${marked ? "Apple drop target, " : raided ? "Raid target, " : ""}${label} ${slot.filled ? "placed " : "space "}on ${recipeDisplayName(recipe)}`}
+                role={marked || raided ? "img" : undefined}
                 className={`classic-recipe-token-slot${slot.filled ? " is-filled" : ""}`}
                 data-apple-target={marked ? slot.slotId : undefined}
+                data-raid-target={raided ? slot.slotId : undefined}
                 data-apple-stacked={marked && !filledIndex && visibleSlots.length>1 || undefined}
                 data-recipe-display-slot={recipeIndex}
                 key={slot.slotId}
@@ -6912,7 +6973,7 @@ function CompletedSweetsStrip(props: {
           ref={triggerRef}
           type="button"
           onClick={() => setExpanded(true)}
-          aria-label={`Open ${props.ownerName}'s ${props.recipes.length} served sweets`}
+          aria-label={`Open ${props.ownerName}'s ${formatCount(props.recipes.length, "served sweet")}`}
         >
           <SweetSequence recipes={props.recipes} mode="row" />
         </button>
@@ -6996,7 +7057,7 @@ function SweetSequence(props: {
             aria-controls={props.mode === "spread" ? nameWindowId : undefined}
             aria-expanded={props.mode === "spread" ? nameRecipeIndex === index : undefined}
             aria-haspopup={props.mode === "spread" ? "dialog" : undefined}
-            aria-label={`${recipeDisplayName(recipe)}, ${recipe.points} points${formsHeart ? ", forms a heart with an adjacent sweet" : ""}`}
+            aria-label={`${recipeDisplayName(recipe)}, ${formatCount(recipe.points, "point")}${formsHeart ? ", forms a heart with an adjacent sweet" : ""}`}
             className={`sweet-sequence-card recipe-${recipe.color} ${startsHeartPair ? "heart-pair-start" : ""} ${endsHeartPair ? "heart-pair-end" : ""}`}
             data-sfx={props.mode === "spread" ? "card" : undefined}
             key={`${recipe.id}-${index}`}
@@ -7017,7 +7078,7 @@ function SweetSequence(props: {
                 setNameRecipeIndex(index);
               }
             }}
-            title={`${recipeDisplayName(recipe)} · ${recipe.points} points`}
+            title={`${recipeDisplayName(recipe)} · ${formatCount(recipe.points, "point")}`}
           >
             <SweetPrint
               recipe={recipe}
@@ -7114,6 +7175,20 @@ function RecipeCardView(props: {
 
   const englishName = recipeDisplayName(props.recipe);
   const incoming = props.game.campaign?.crown?.move;
+  const own = props.player.uid === activePlayer(props.game).uid;
+  const offer = props.selectedMarketToken ?? props.selectedToken?.token;
+  const open = props.recipe.slots.filter(slot=>!slot.filled);
+  const lastSlot = open.length === 1 && open[0];
+  const canPreviewGift = props.isMyTurn && !own && offer && lastSlot && canTokenFillSlot(offer,lastSlot);
+  const gift = canPreviewGift && giftPoints(props.game, props.player.seat, props.recipe, lastSlot,
+    !!props.selectedMarketToken || props.game.pickedThisTurnTokenIds.includes(offer.id));
+  const showHearts = props.game.campaign && !props.game.campaign.rush && props.isMyTurn && own;
+  const previous = props.player.completedRecipes.at(-1);
+  const link = showHearts && linksTo(previous, props.recipe);
+  const pair = showHearts && !props.player.activeRecipes.some(card=>linksTo(previous,card)) && servingPair(props.player.activeRecipes);
+  const hint = gift ? `You +${gift} · ${props.player.displayName} +${props.recipe.points}`
+    : link ? "♥ +1 invite" : pair ? pair.either ? "♥ Either order · +1 invite" : props.recipe===pair.first ? "♥ Serve first" : "♥ Then +1 invite"
+    : undefined;
   const groups = groupRecipeSlots(props.recipe.slots);
   const extended = props.game.gameMode === "extended";
   const art = usePrintedRecipe(props.recipe, extended ? groups : undefined);
@@ -7124,6 +7199,7 @@ function RecipeCardView(props: {
       className={`recipe-sheet recipe-${props.recipe.color} recipe-slot-${props.slotIndex ?? 0} ${props.cheatMode ? "is-cheat-draggable" : ""}`}
       data-cheat-recipe-slot-index={props.player.activeRecipes.indexOf(props.recipe)}
       data-recipe-instance-id={props.recipe.instanceId}
+      aria-description={hint}
       data-crown-mark={incoming?.recipe===props.recipe.instanceId && !incoming.result ? incoming.kind : undefined}
       draggable={false}
       style={props.style}
@@ -7193,6 +7269,9 @@ function RecipeCardView(props: {
       <div className="recipe-heading">
         <strong>{recipeDisplayName(props.recipe)}</strong>
       </div>
+      {hint && <span className="serving-hint" data-gift={!!gift}>
+        {gift ? <><b>You +{gift}</b> <b>{props.player.displayName} +{props.recipe.points}</b></> : hint}
+      </span>}
       </article>
       {isNameWindowOpen
         ? <SweetNameWindow
@@ -7227,12 +7306,16 @@ function SlotGrid(props: {
       {groups.map((group, groupIndex) => {
         const targetSlot = c0 ? group.openSlots.find((slot) => canTokenFillSlot(c0, slot)) ?? null : null;
         const canPlace = Boolean(props.isMyTurn && c0 && props.game.phase === "making" && targetSlot);
+        const gift = canPlace && targetSlot && c0 && giftPoints(props.game, props.player.seat, props.recipe, targetSlot,
+          !!props.selectedMarketToken || props.game.pickedThisTurnTokenIds.includes(c0.id));
+        const completes = props.recipe.slots.every(slot=>slot.filled || slot===targetSlot);
 
         return (
           <RequirementButton
             busy={props.busy}
             canPlace={canPlace}
             dropSlot={group.openSlots[0] ?? null}
+            preview={gift ? `You earn ${gift}. ` + (completes ? `${props.player.displayName} earns ${props.recipe.points} for finishing this sweet.` : "") : undefined}
             group={group}
             key={group.type}
             playerUid={props.player.uid}
@@ -7286,6 +7369,7 @@ function SlotGrid(props: {
 }
 
 function RequirementButton(props: {
+  preview?: string;
   busy: boolean;
   canPlace: boolean;
   dropSlot: RecipeSlot | null;
@@ -7304,6 +7388,7 @@ function RequirementButton(props: {
   return (
     <button
       aria-label={isFilled ? `${ingredient.label} filled` : `needs ${remaining} ${ingredient.label}`}
+      aria-description={props.preview}
       className={`c3 ${ingredient.css} ${isFilled ? "ca" : ""} ${props.canPlace ? "c2c" : ""}`}
       data-drop-id={props.group.slots.flatMap(slot => slot.filled?.usedWild ? [slot.filled.tokenId] : []).join(" ") || undefined}
       data-ingredient-drop-target="true"
@@ -7315,7 +7400,7 @@ function RequirementButton(props: {
       data-crown-type={props.group.type}
       style={props.style}
       disabled={props.busy || !props.canPlace}
-      title={isFilled ? `${ingredient.label} filled` : `Needs ${remaining} ${ingredient.label}`}
+      title={isFilled ? `${ingredient.label} filled` : [`Needs ${remaining} ${ingredient.label}`,props.preview].filter(Boolean).join(". ")}
       type="button"
       onDragOver={(event) => {
         if (!props.busy && !isFilled) {
@@ -7463,7 +7548,7 @@ function ScoreTrack(props: { game: GameSnapshot; perspectivePlayerUid: string | 
           <span
             className={`c14 accent-${PLAYER_ACCENTS[index % PLAYER_ACCENTS.length]} ${props.game.currentPlayerIndex === index ? "ck" : ""} ${lapCount > 0 ? "has-lap-crowns" : ""}`}
             key={player.uid}
-            title={`${wholeScore} points${lapCount > 0 ? ` with ${lapCount} completed lap${lapCount === 1 ? "" : "s"}` : ""}`}
+            title={`${formatCount(wholeScore, "point")}${lapCount > 0 ? ` with ${lapCount} completed lap${lapCount === 1 ? "" : "s"}` : ""}`}
             style={{
               left: `calc(${x}% + ${offset.x}px)`,
               top: `calc(${y}% + ${offset.y}px)`,

@@ -2,7 +2,7 @@ import {type Layout,type Ctx,type Pictures,cartPosition,blend,clamp,ease,envelop
 type Delivery={x:number,y:number,s:number,count:number,angle:number}
 export type Cue={kind:'idle'|'raid'|'deal'|'snuck'|'blocked',age:number}
 import {deeIdle,deeStand,deeWake,pickupTime} from '../deeIdle'
-import {courierPosition,courierExit} from './courier'
+import {courierPosition,courierExit,courierMeter} from './courier'
 import {atSlate,stepAway,dealTime,deskX,deskY,slate,label,writer,finishMark} from './chalk'
 const {round,cos,sin,abs,PI,max}=Math
 
@@ -182,6 +182,21 @@ export function sneak(c:Ctx,l:Layout,cue:Cue,night:boolean,caughtAt:number,reduc
   if(intercept)shatter(c,start.x,start.letterY,age/.52,1.2)
   else if(f<1){
     glow(c,u,v,42*z,'#ffe14499')
+    if(kind==='raid'&&!reduced){
+      const meter=courierMeter(l,start,age)
+      const {left,top,width,height,remaining}=meter
+      const ink='#481643',light='#fffcad',rim=max(1.5,2*z)
+      for(let i=1;i<=4;i++){
+        const tail=u+(24+i*9)*z
+        if(tail<l.w)flare(c,tail,v+sin(11*age+i)*3*z,max(1,(3-i*.45)*z),light)
+      }
+      // Trace the envelope itself. The decorative Waddle Dees carry no timer.
+      const w=20*z,h=13*z
+      rect(c,u-w-2*rim,v-h-2*rim,2*w+4*rim,2*h+4*rim,ink,3*rim)
+      rect(c,u-w-rim,v-h-rim,2*w+2*rim,2*h+2*rim,light,2*rim)
+      rect(c,left,top,width,height,ink,3)
+      rect(c,left+2,top+2,(width-4)*remaining,height-4,remaining<.25?'#ff957f':light,1)
+    }
     envelope(c,{x:u,y:v},blend(z*2.16,goal.z*1.42,f))
   }else shatter(c,u,v,(age-.54)/.5,.83)
 }

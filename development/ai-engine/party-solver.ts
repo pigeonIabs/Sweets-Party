@@ -94,6 +94,7 @@ function solveExactEndgameOutcomes(
   initialScores: readonly number[],
   cardPoints: readonly Int32Array[],
   choices: readonly number[],
+  requiredMargin?: number,
 ): Outcome[] {
   const rootSeat = queue[0];
   const nPlayers = initialScores.length;
@@ -133,6 +134,9 @@ function solveExactEndgameOutcomes(
         margins[p] = scores[p] - best;
       }
     }
+    // Only the coached player is trying to satisfy the campaign objective.
+    // Opponents still play for their own place at the table.
+    if (requiredMargin !== undefined) wins[rootSeat] = Number(margins[rootSeat] >= requiredMargin);
     return { wins, margins };
   }
 
@@ -293,6 +297,8 @@ function removeOne(arr: readonly number[], val: number): number[] {
 }
 
 export interface PartySearchOptions {
+  /** Campaign coach only. A tie or a lead below this value means retry. */
+  requiredMargin?: number;
   samples?: number;
   exactMaxPlies?: number;
   denialWeight?: number;
@@ -303,6 +309,7 @@ export interface PartySearchOptions {
 export interface RankedPartyOption {
   action: PickAction;
   choiceIndex: number; // -1 for blind
+  ungraded?: boolean;
   immediatePoints: number;
   winProb: number;
   expectedMargin: number;
@@ -339,7 +346,9 @@ export function rankPartyGuestActions(
     const counts = countRecipesByColor(p.completedRecipes);
     let gScore = 0;
     for (const g of p.guests) gScore += scoreGuestForPlayer(p, g, counts);
-    initialScores[idx] = p.score + gScore;
+    // A resumed party may already include a subtotal. Match stageStatus
+    // when reconstructing each public score for a campaign comparison.
+    initialScores[idx] = p.score + gScore - (opts.requiredMargin !== undefined ? p.guestScore : 0);
     const pts = new Int32Array(LIB_SIZE);
     for (let i = 0; i < LIB_SIZE; i++) {
       pts[i] = scoreGuestForPlayer(p, GUEST_LIBRARY[i], counts);
@@ -378,10 +387,10 @@ export function rankPartyGuestActions(
     return { ch, immediatePoints, nextRivalGain };
   };
 
-  if (roots.length === 1 || !pools) {
+  if (!pools || (roots.length === 1 && opts.requiredMargin === undefined)) {
     return roots.map((r, ri) => {
       const m = computeMeta(ri);
-      return { action: r, choiceIndex: m.ch, immediatePoints: m.immediatePoints, winProb: 0.5, expectedMargin: m.immediatePoints, nextRivalSeat, nextRivalGain: m.nextRivalGain, blindMean };
+      return { action: r, choiceIndex: m.ch, ungraded: true, immediatePoints: m.immediatePoints, winProb: 0.5, expectedMargin: m.immediatePoints, nextRivalSeat, nextRivalGain: m.nextRivalGain, blindMean };
     });
   }
 
@@ -422,6 +431,7 @@ export function rankPartyGuestActions(
       Array.from(initialScores),
       cardPoints,
       choices,
+      opts.requiredMargin,
     );
     const ranked: RankedPartyOption[] = roots.map((r, ri) => {
       const m = computeMeta(ri);
@@ -541,12 +551,16 @@ export function rankPartyGuestActions(
           if (isActorsLastPick && actorProj < bestThreatProj - 1 && hiddenLeft > 0) {
             bestVal = blindMean + 0.45;
           }
+          const requiredLead = actor === seat ? opts.requiredMargin ?? 0 : 0;
+          // At the final invitation a guaranteed clear beats gambling on
+          // a higher average. With no qualifying visible card, keep blind.
+          if (requiredLead > 0 && step === queue.length - 1) bestVal = -Infinity;
           sel = -1;
 
           const denialWeight = actor === seat ? seatDenialWeight : (sample % 3 === 0 ? 0.15 : 0.42);
           for (let vi = 0; vi < visLen; vi++) {
             const card = vis[vi];
-            if (isActorsLastPick && hiddenLeft > 0 && total[actor] + actorPts[card] < maxFinishedRival) {
+            if (isActorsLastPick && hiddenLeft > 0 && total[actor] + actorPts[card] < maxFinishedRival + requiredLead) {
               continue; // Guaranteed loss vs already-finished leader -> keep blind draw alive!
             }
             let v = actorPts[card];
@@ -603,16 +617,15 @@ export function rankPartyGuestActions(
         else if (sc === best) count++;
         else if (sc > second) second = sc;
       }
-      if (total[seat] === best) {
-        wins[ri] += 1 / count;
-        margins[ri] += count > 1 ? 0 : best - second;
-      } else {
-        margins[ri] += total[seat] - best;
-      }
+      const margin = total[seat] === best ? (count > 1 ? 0 : best - second) : total[seat] - best;
+      margins[ri] += margin;
+      wins[ri] += opts.requiredMargin !== undefined
+        ? Number(margin >= opts.requiredMargin)
+        : total[seat] === best ? 1 / count : 0;
     }
   }
 
-  const winTol = 0.002;
+  const winTol = opts.requiredMargin !== undefined ? 1e-9 : 0.002;
   const ranked: RankedPartyOption[] = roots.map((r, ri) => {
     const m = computeMeta(ri);
     return {

@@ -8,11 +8,13 @@ import { abutments, bodyRadius, caveCeiling, elevation, groveEdge, isBoss, isPas
 
 export const clamp = (v:number, lo=0, hi=1) => Math.min(hi,Math.max(lo,v));
 export const ease = (t:number) => clamp(t)**2*(3-2*clamp(t));
-export type Cue = Footfall | "wet" | "star" | "apple" | "clear" | "open" | "gate" | "warp" | "finish";
+export type Cue = Footfall | "wet" | "star" | "apple" | "clear" | "open" | "gate" | "warp" | "finish" | "knock";
+export const pipeTaps=[.25,.58,.96] as const;
 type Event = { kind:"door"|"boss"|"rift"|"change"|"ladder"; age:number; duration:number; index:number; to?:Place; fromEnd?:boolean; delay?:number };
 export const stops:Place[] = ["grove","hill","drain"];
 const seconds = {grove:2.06, hill:sluice.end, drain:0, void:2.05};
 const rootTime=1.23;
+const ladderDuration=3.25;
 export const swatTiming={hit:.32,end:.82,compress:.04};
 export const skidDustLife=.26;
 const rootClearance=62; // Just above the peak of a normal hop.
@@ -37,6 +39,7 @@ export class Tour {
   actor!:MapWalk;
   path!:WalkPath;
   event?:Event;
+  clue?:{kind:"gold"|"pipe",age:number};
   time=0;
   night=false;
   camera=new TrailCamera();
@@ -63,6 +66,11 @@ export class Tour {
 
   get record(){return this.visited[this.route.id];}
   get near(){return this.actor.near;}
+  appleHint(touch:boolean){
+    if(this.route.id!=="grove"||this.event)return;
+    const apple=this.orchard.hint(this.actor);
+    if(apple)return {x:apple.u,y:apple.v,text:touch?"Hold Inhale":"Hold X"};
+  }
   get bossDoor(){return this.route.id==="void"?1:3;}
   get gateLocked(){return this.route.id==="hill"&&!this.record.boss;}
   get gateHint(){return this.campaign?"Clear Door 4 first":"Defeat King Dedede";}
@@ -107,7 +115,7 @@ export class Tour {
     if(support&&roof!==undefined)cliffs.push([support[0]-bodyRadius,roof],[support[1]+bodyRadius,roof]);
     const inside=(x:number,feet=0)=>id==="hill"&&underCliff(x,feet);
     // Flight follows visible ceilings independently of the platform below.
-    this.path={length,ledges,doors,cliffs,
+    this.path={length,ledges,doors,cliffs,doorReach:this.route.doorReach,
       overhang:id==="hill"?{...sluice,drop:sluice.drop+bodyRadius}:undefined,
       heightAt:(x,y)=>{
         if(inside(x,y))return sluice.y;
@@ -144,6 +152,7 @@ export class Tour {
     this.noticeLife=this.push=0;
     this.target=-1;
     this.event=undefined;
+    this.clue=undefined;
     this.held.clear();
     this.camera.follow(this,0,true);
   }
@@ -157,7 +166,11 @@ export class Tour {
       this.load(this.route.id);
       return;
     }
-    if(this.route.id==="grove")this.orchard=new Orchard();
+    if(this.route.id==="grove"){
+      const {tried}=this.orchard;
+      this.orchard=new Orchard();
+      this.orchard.tried=tried;
+    }
     if(this.route.world===3){
       this.visited.drain=state();
       this.visited.void=state();
@@ -168,8 +181,8 @@ export class Tour {
   // Locate the next stop without changing its cleared status.
   seek(dir:number){
     const {doors,id}=this.route;
-    const i=dir>0?doors.findIndex(([x])=>x>this.actor.x+TRAIL_DOOR_REACH):
-      doors.reduce((n,[x],i)=>x<this.actor.x-TRAIL_DOOR_REACH?i:n,-1);
+    const i=dir>0?doors.findIndex(([x],i)=>x>this.actor.x+this.actor.doorReach(i)):
+      doors.reduce((n,[x],i)=>x<this.actor.x-this.actor.doorReach(i)?i:n,-1);
     this.load(id,i===-1?(dir>0?0:doors.length-1):i);
   }
 
@@ -256,8 +269,9 @@ export class Tour {
     this.actor.x=609;this.actor.y=351;this.actor.face=-1;
     this.actor.floor=this.route.ledges.length;
     this.held.clear();
-    if(this.reduced){this.actor.x=624;this.actor.y=206;this.actor.floor=0;this.camera.follow(this,0,true);return;}
-    this.event={kind:"ladder",index:1,age:0,duration:3.25};
+    if(this.reduced){this.actor.x=624;this.actor.y=206;this.actor.floor=0;}
+    else this.event={kind:"ladder",index:1,age:0,duration:ladderDuration};
+    this.clue={kind:"pipe",age:this.reduced?0:-ladderDuration};
     this.camera.follow(this,0,true);
   }
   private playLadder(age:number,dt:number){
@@ -269,7 +283,7 @@ export class Tour {
     a.x=609-77*ease((age-1.55)/.55)+92*ease((age-2.61)/.64);
     a.y=351-178*ease((age-1.72)/1.08)+33*ease((age-2.83)/.42);
     a.face=age<2.26?-1:1;
-    if(age>=3.25){
+    if(age>=ladderDuration){
       a.x=624;a.y=206;a.floor=0;
       this.sound("land");
     }
@@ -372,6 +386,17 @@ export class Tour {
 
   step(dt:number) {
     this.time+=dt;
+    // Story details run on the map clock. They pause with the map and
+    // never keep the player from moving, jumping or opening another door.
+    const clue=this.clue;
+    if(clue){
+      const before=clue.age;
+      clue.age+=dt;
+      if(clue.kind==="pipe")for(const tap of pipeTaps){
+        if(before<tap&&clue.age>=tap)this.sound("knock");
+      }
+      if(clue.age>=(clue.kind==="gold"?2.6:1.6))this.clue=undefined;
+    }
     // Hold the tip against Kirby for a couple of frames, then let both
     // accelerate out of contact. The impact burst runs at full speed.
     let motionDt=dt;

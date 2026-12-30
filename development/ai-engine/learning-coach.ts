@@ -2,6 +2,8 @@ import { observeGame } from "../champion-source/policy/fixed/public-game";
 import { canonicalHeartColors } from "../web/src/game/data";
 import { generateLegalActionCandidates } from "../web/src/game/legalActions";
 import { activePlayer, INGREDIENT_ORDER } from "../web/src/game/logic";
+import { stageStatus } from "../web/src/game/campaign";
+import { stageBonusProgress } from "../web/src/game/stages";
 import type {
   GameAction,
   GameSnapshot,
@@ -14,8 +16,8 @@ import {
   HEART_TO_IDX,
 } from "./eval-model";
 import { rankCookingActions } from "./fast-turn-solver";
-import { cookingReviews, partyReview, unsearchedReview } from "./coach-review";
-import type { CoachReview } from "../web/src/game/coachComparison";
+import { cookingGoal, cookingReviews, partyReview, unsearchedReview } from "./coach-review";
+import { comparisonKey, type CoachReview } from "../web/src/game/coachComparison";
 import { rankOpeningDraftActions, type RankedOpeningOption } from "./opening-solver";
 import { openingComparisons } from "./opening-comparison";
 import { rankPartyGuestActions } from "./party-solver";
@@ -141,16 +143,36 @@ export function analyzeGrandmasterLearningOptions(game: GameSnapshot): CoachOpti
 
   if (game.phase === "party") {
     const legal = generateLegalActionCandidates(game);
-    const ranked = rankPartyGuestActions(observation, legal.map(c => c.action));
+    const goal = game.campaign ? stageStatus(game, actor)?.goal : undefined;
+    const bonus = goal && stageBonusProgress(goal, actor, game.campaign?.tally?.opponentPlacements);
+    const settled = goal && goal.kind !== "win"
+      ? `${goal.label}. This goal was settled during cooking. Guests only affect your table score.`
+      : bonus && bonus.count < bonus.target
+        ? `You earned ${bonus.count} of ${bonus.target} required ${bonus.label} during cooking. A guest can’t complete this goal.`
+        : undefined;
+    if (settled) {
+      // A forced retry (or a finished tutorial) has no invitation to grade.
+      return legal.map(({ action }) => {
+        const guest = action.type === "pickGuest" && game.openGuests.find(g => g.instanceId === action.guestId);
+        return {
+          action, actionKey: stableValue(action), rank: 1, score: 0, scoreGapFromBest: 0, reasons: [settled],
+          review: { label: guest ? `Invite ${guest.name}` : "Draw a hidden guest", verdict: "unknown", difference: "", outcome: settled },
+        };
+      });
+    }
+    const ranked = rankPartyGuestActions(observation, legal.map(c => c.action), { requiredMargin: goal?.target });
     if (ranked.length === 0) return [];
-    const bestScore = ranked[0].winProb * 100 + ranked[0].expectedMargin * 0.1;
+    // Margin breaks ties when ordering suggestions. Two invitations with
+    // the same stage-clear chance deserve equal credit in the report.
+    const score = (opt: typeof ranked[number]) => opt.winProb * 100 + (goal ? 0 : opt.expectedMargin * 0.1);
+    const bestScore = score(ranked[0]);
     return ranked.map((opt, idx) => {
-      const sc = opt.winProb * 100 + opt.expectedMargin * 0.1;
-      const review = partyReview(game, opt, ranked[0]);
+      const sc = score(opt);
+      const review = partyReview(game, opt, ranked[0], goal);
       return {
         action: opt.action,
         actionKey: stableValue(opt.action),
-        rank: idx + 1,
+        rank: review.verdict === "tie" ? 1 : idx + 1,
         score: sc,
         scoreGapFromBest: Math.max(0, bestScore - sc),
         review,
@@ -162,14 +184,15 @@ export function analyzeGrandmasterLearningOptions(game: GameSnapshot): CoachOpti
   if (game.phase === "making") {
     const legal = generateLegalActionCandidates(game);
     if (legal.length === 0) return [];
+    const goal = cookingGoal(game, actor);
     const ranked = rankCookingActions(observation, game, DEFAULT_REGIME_WEIGHTS, {
-      // Keep UI synchronous analysis super snappy (~4-6ms!) while retaining full Grandmaster accuracy!
+      scoreGoal: goal?.score,
       beamWidth: game.players.length <= 2 ? 18 : 14,
       replySamples: game.players.length <= 2 ? 3 : 2,
     }, legal);
     if (ranked.length === 0) return [];
 
-    const reviews = cookingReviews(game, actor, ranked);
+    const reviews = cookingReviews(game, actor, ranked, goal);
     const best = ranked[0].value;
     const seenKeys = new Set<string>();
     const options: CoachOption[] = [];
@@ -189,7 +212,13 @@ export function analyzeGrandmasterLearningOptions(game: GameSnapshot): CoachOpti
       });
     }
 
-    // Include any unexpanded legal actions at the bottom so captureSoloAction always finds the human's chosen move!
+    // A single searched plan can stand for several equivalent chips or
+    // repeated slots. Keep every legal action ID addressable by the UI.
+    const plans = new Map<string, CoachOption>();
+    for (const option of options) {
+      const key = comparisonKey(game, option.action);
+      if (!plans.has(key) && option.review?.verdict !== "unknown") plans.set(key, option);
+    }
     const floorScore = options.length > 0 ? options[options.length - 1].score - 3.0 : -10;
     for (const cand of legal) {
       const ak = stableValue(cand.action);
@@ -205,7 +234,10 @@ export function analyzeGrandmasterLearningOptions(game: GameSnapshot): CoachOpti
         reasons: ["The coach didn’t evaluate this move fully."],
       });
     }
-    return options;
+    return options.map(option => {
+      const plan = plans.get(comparisonKey(game, option.action));
+      return plan && plan !== option ? { ...plan, action: option.action, actionKey: option.actionKey } : option;
+    });
   }
 
   return [];

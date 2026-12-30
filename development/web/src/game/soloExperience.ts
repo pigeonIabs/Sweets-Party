@@ -5,6 +5,7 @@ import { STAGE_BOOKMARK_KEY, available, cleared, earnedClear, finishStages, read
 import { importChapters, migratedPieceId, migratedPrizeKey, owns, PRIZES, wonPrizes } from "./souvenirs";
 import { normalizeRoomCode } from "./roomCode";
 import { hashText } from "./random";
+import { formatCount } from "./formatCount";
 import { learningActionKey, type LearningOption } from "./ai";
 import { findCoachOption } from "./coachComparison";
 import { canonicalHeartColors, HELPERS, INGREDIENTS } from "./data";
@@ -734,19 +735,28 @@ export function applySoloDecision(
   action: GameAction,
   humanUid: string,
   options: LearningOption[],
+  requestedBy?: SoloSession,
 ): SoloSession {
-  if (session.finalized || session.seed !== game.initialSeed || !options.length) return session;
+  // A worker can finish after the last invite. Only a request that was
+  // already in flight for this match may add a grade to a closed review.
+  // Never re-open the match or re-apply its rewards and action counters.
+  if (session.seed !== game.initialSeed || !options.length) return session;
+  if (requestedBy ? requestedBy.finalized || session.startedAt !== requestedBy.startedAt
+      || session.seed !== requestedBy.seed || session.route !== requestedBy.route || session.contentId !== requestedBy.contentId
+    : session.finalized) return session;
   const normalizedAction = normalizeStrategicAction(game, action, humanUid);
   if (!normalizedAction) return session;
   const actionKey = learningActionKey(normalizedAction);
-  const chosen = game.campaign ? options.find(option => option.actionKey === actionKey)
-    : findCoachOption(game, options, normalizedAction);
+  const chosen = findCoachOption(game, options, normalizedAction);
   const recommended = options[0];
   if (!chosen || !recommended) return session;
-  const review = !game.campaign ? chosen.review : undefined;
+  const review = chosen.review;
   // A placeholder score shouldn't turn into a postgame mistake.
-  if (review?.verdict === "unknown") return session;
+  if (review?.verdict === "unknown" || recommended.review?.verdict === "unknown") return session;
   const tied = review?.verdict === "tie";
+  const followUp = recommended.review?.followUp?.[0];
+  const reason = review?.difference && followUp
+    ? `${review.difference} Then ${followUp[0].toLowerCase()}${followUp.slice(1)}.` : review?.difference;
   const decision: SoloDecisionRecord = {
     actionKey,
     chosenLabel: describeSoloAction(game, chosen.action),
@@ -754,7 +764,7 @@ export function applySoloDecision(
     chosenRank: tied ? 1 : chosen.rank,
     scoreGap: tied ? 0 : chosen.scoreGapFromBest,
     phase: game.phase,
-    recommendationReasons: review?.difference ? [review.difference] : recommended.reasons,
+    recommendationReasons: reason ? [reason] : recommended.reasons,
   };
   return {
     ...session,
@@ -830,7 +840,9 @@ export function finalizeSoloMatch(
   const player = game.players.find((entry) => entry.uid === humanUid);
   const highScore = Math.max(...game.players.map((entry) => entry.score));
   const duel = voidBattle(game) ?? crownBattle(game);
-  const won = duel ? duel.result === "win" : Boolean(player && player.score === highScore);
+  // Campaign ties are retries. Free play still awards shared first place.
+  const won = duel ? duel.result === "win" : Boolean(player && player.score === highScore &&
+    (!game.campaign || game.players.every(p => p === player || p.score < highScore)));
   if (game.campaign?.tally) session = { ...session, metrics: { ...session.metrics, ...game.campaign.tally } };
   const outcome = evaluateSoloOutcome(session, game, humanUid);
   const nextProgress: SoloProgress = {
@@ -914,17 +926,14 @@ export function buildSoloPostgameReport(
   const headline = session.metrics.strategicMoves === 0
     ? "Your coaching report is ready"
     : pivotal.length === 0
-      ? "A composed service from start to finish"
+      ? "Your move review"
     : pivotal.length === 1
       ? "One decision shaped the service"
       : `${pivotal.length} decisions shaped the service`;
+  const measured = `${session.metrics.optimalMoves} of ${formatCount(session.metrics.strategicMoves, "measured choice")}`;
   const summary = session.metrics.strategicMoves === 0
-    ? "The next complete service will add move comparisons and pivotal decisions to this report."
-    : accuracy >= 0.8
-    ? `You matched Soul Melter's preferred move on ${Math.round(accuracy * 100)} percent of measured decisions.`
-    : accuracy >= 0.55
-      ? `Your strongest choices converted visible recipe progress while ${pivotal.length} moments offered a stronger line.`
-      : `The clearest growth area is comparing immediate points with the next recipe and heart connection before committing.`;
+    ? "No moves in this game had a reliable comparison."
+    : `You matched the coach on ${measured}. Tied choices count as matches. Ungraded moves are left out.`;
   return {
     outcome,
     accuracy,
@@ -936,14 +945,14 @@ export function buildSoloPostgameReport(
     newPrizes: session.newPrizes ?? [],
     previouslyCleared: session.previouslyCleared,
     stats: [
-      { label: "Move accuracy", value: `${Math.round(accuracy * 100)}%`, note: `${session.metrics.optimalMoves} of ${session.metrics.strategicMoves} measured choices` },
+      { label: "Move accuracy", value: session.metrics.strategicMoves ? `${Math.round(accuracy * 100)}%` : "—", note: measured },
       { label: "Recipe efficiency", value: pointsPerSweet.toFixed(1), note: "recipe points per completed sweet" },
-      { label: "Heart links", value: String(player.hearts), note: `${player.completedRecipes.length} sweets in your chain` },
+      { label: "Heart links", value: String(player.hearts), note: `Longest chain of sweets · ${longestChain(player)}` },
       { label: "Helper timing", value: String(session.metrics.helpersUsed), note: helperBreakdown(session.metrics.helperCounts) },
-      { label: "Table points", value: String(session.metrics.opponentPlacementPoints), note: `${session.metrics.opponentPlacements} rival placements` },
-      { label: "Pantry control", value: String(session.metrics.conversions), note: `${session.metrics.returnedIngredients} returned and ${session.metrics.unusedDraws} unused draws` },
-      { label: "Guest finish", value: String(player.guestScore), note: `${player.guests.length} guests invited` },
-      { label: "Final score", value: String(player.score), note: `${recipePoints} points printed on completed sweets` },
+      { label: "Table points", value: String(session.metrics.opponentPlacementPoints), note: formatCount(session.metrics.opponentPlacements, "rival placement") },
+      { label: "Pantry control", value: String(session.metrics.conversions), note: `${session.metrics.returnedIngredients} returned and ${formatCount(session.metrics.unusedDraws, "unused draw")}` },
+      { label: "Guest finish", value: String(player.guestScore), note: `${formatCount(player.guests.length, "guest")} invited` },
+      { label: "Final score", value: String(player.score), note: `${formatCount(recipePoints, "point")} printed on completed sweets` },
     ],
   };
 }
@@ -974,6 +983,8 @@ export function evaluateSoloOutcome(session: SoloSession, game: GameSnapshot, hu
 
 function normalizeStrategicAction(game: GameSnapshot, action: GameAction, humanUid: string): GameAction | null {
   if (action.type === "resolveCourier") return null;
+  // Once the tutorial target is secured, no further pick can change it.
+  if (game.campaign && game.phase === "making" && stageStatus(game, activePlayer(game))?.goal.done) return null;
   if (action.type === "placeSelected") {
     const token = selectedTokenForAction(game);
     return token ? { type: "placeToken", source: token.source, tokenId: token.id, playerUid: action.playerUid, recipeId: action.recipeId, slotId: action.slotId } : null;
@@ -1001,7 +1012,10 @@ function selectedTokenForAction(game: GameSnapshot): { source: "hand" | "reserve
 }
 
 function describeSoloAction(game: GameSnapshot, action: GameAction) {
-  if (action.type === "autoChooseOpeningCards") return "keep the highlighted opening sweets";
+  if (action.type === "autoChooseOpeningCards") {
+    const names = game.setupDraft?.choices.filter(card => action.cardIds?.includes(card.instanceId)).map(card => card.name);
+    return names?.length === 2 ? `keep ${names.join(" and ")}` : "keep the selected opening sweets";
+  }
   if (action.type === "pickGuest") {
     const guest = game.openGuests.find((entry) => entry.instanceId === action.guestId);
     return guest ? `invite ${guest.name}` : "take the blind guest card";
@@ -1019,7 +1033,11 @@ function describeSoloAction(game: GameSnapshot, action: GameAction) {
   if (action.type === "placeToken" || action.type === "takeAndPlaceMarketToken") {
     const owner = game.players.find((player) => player.uid === action.playerUid);
     const recipe = owner?.activeRecipes.find((entry) => entry.instanceId === action.recipeId);
-    return `place ${tokenName} on ${recipe?.name ?? "the highlighted sweet"}`;
+    const slot = recipe?.slots.find(entry => entry.slotId === action.slotId);
+    const as = token?.kind === "ingredient" && token.type === "wild" && slot ? ` as ${INGREDIENTS[slot.type].label}` : "";
+    const source = action.type === "takeAndPlaceMarketToken" ? "the center" : action.source === "hand" ? "hand" : "storage";
+    const who = owner && owner.seat !== game.currentPlayerIndex ? `${owner.displayName}’s ` : "";
+    return `place ${tokenName} from ${source}${as} on ${who}${recipe?.name ?? "the selected sweet"}`;
   }
   return "take the highlighted action";
 }

@@ -196,7 +196,7 @@ export function SpellNotice({ spell, defending, bonus, party }: { party:boolean;
       : "Magolor starts each turn with 4 picks"}</span></div>
   </div>;
   return <div className="void-warning" role="status" aria-atomic="true"
-    data-spell={spell.kind} data-outcome={spell.result}>
+    data-spell={spell.kind} data-outcome={spell.result} data-story={party}>
     <SpellIcon kind={spell.kind} />
     <div><strong>{spellName[spell.kind]}</strong>
       <span>{spellHint(spell)}</span>

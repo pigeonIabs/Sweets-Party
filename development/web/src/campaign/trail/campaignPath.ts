@@ -64,6 +64,7 @@ export class CampaignPath implements CampaignDoors {
     const walkOn=previous&&previous.world===stage.world&&previous.number+1===stage.number&&
       !hasReveal(previous)&&cleared(this.progress.stages,previous);
     scene.load(place,walkOn?previous.door:fresh?-1:index,false,walkOn?24:-10);
+    if(walkOn&&previous.id==="hills")scene.clue={kind:"gold",age:0};
     if(show&&stage.id==="clock")scene.pumpClear();
     else if(show)scene.animateDoor(index,true);
     return stage;

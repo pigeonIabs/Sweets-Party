@@ -13,9 +13,10 @@ const controls:Record<string,Action>={
   ArrowLeft:"left", KeyA:"left", ArrowRight:"right", KeyD:"right", Space:"jump", KeyZ:"jump",
   ArrowDown:"down", KeyS:"down", ArrowUp:"door", KeyW:"door", Enter:"door", KeyX:"inhale",
 };
-function chimes(master:()=>number){
+export function chimes(master:()=>number){
   let audio:AudioContext|undefined, effects:GainNode|undefined, water:GainNode|undefined;
   let steps:AudioBuffer|undefined;
+  let disposed=false;
   let nextStep=0;
   const mix=new MapMix();
   const key="sweets.trail.volume";
@@ -32,18 +33,31 @@ function chimes(master:()=>number){
     effects?.gain.setTargetAtTime(master()*volume/100,audio.currentTime,.008);
     water?.gain.setTargetAtTime(master()*wetGain(volume),audio.currentTime,.008);
   }
+  async function loadSteps(context:AudioContext){
+    try{
+      // Vite embeds this WAV. Fetching its data URL would violate the
+      // packaged game's connect-src policy, even when playing offline.
+      const binary=atob(shallows.slice(shallows.indexOf(",")+1));
+      const bytes=new Uint8Array(binary.length);
+      for(let i=0;i<binary.length;i++)bytes[i]=binary.charCodeAt(i);
+      const decoded=await context.decodeAudioData(bytes.buffer);
+      if(!disposed)steps=decoded;
+    }catch(error){
+      if(disposed&&error instanceof DOMException&&error.name==="AbortError")return;
+      console.warn("Wet footsteps unavailable",error);
+    }
+  }
   return {
     get volume(){return volume;},
     setVolume,
     toggle(){setVolume(volume?0:previous);},
     arm(){
-      if(!volume||!window.AudioContext)return;
+      if(disposed||!volume||!window.AudioContext)return;
       if(!audio){
         const context=audio=new AudioContext();
         effects=context.createGain();effects.gain.value=volume/100;effects.connect(context.destination);
         water=context.createGain();water.gain.value=wetGain(volume);water.connect(context.destination);
-        void fetch(shallows).then(r=>r.arrayBuffer()).then(data=>context.decodeAudioData(data))
-          .then(buffer=>{steps=buffer;}).catch(error=>console.warn("Wet footsteps unavailable",error));
+        void loadSteps(context);
       }
       if(audio.state==="suspended")void audio.resume();
     },
@@ -75,7 +89,12 @@ function chimes(master:()=>number){
         osc.connect(gain).connect(output);osc.start(t);osc.stop(t+voice.tail+.01);
       });
     },
-    destroy(){void audio?.close();},
+    destroy(){
+      disposed=true;
+      steps=undefined;
+      void audio?.close();
+      audio=undefined;
+    },
   };
 }
 
@@ -98,7 +117,7 @@ const dialogMarkup=(canExit:boolean,campaign:boolean)=>`
       <div class="trail-help">
         <p><kbd>← →</kbd> Move &nbsp; <kbd>Space</kbd> Jump or hold to float</p>
         <p><kbd>↑</kbd> Try a door &nbsp; <kbd>↓</kbd> Drop</p>
-        <p><kbd>X</kbd> Inhale</p>
+        <p>Hold <kbd>X</kbd> to inhale</p>
         <p><kbd>1 2 3</kbd> Worlds &nbsp; <kbd>B</kbd> Boss &nbsp; <kbd>[ ]</kbd> Skip doors</p>
       </div>
       ${campaign?"":`<p class="trail-note">Try Door 3 in the sewers to open the Void. Doors here count as clears without starting a level or changing your campaign.</p>`}
@@ -113,17 +132,28 @@ interface CampaignView {
   update(scene:Tour):void;
   paused():boolean;
   volume():number;
+  knock(volume:number,signal:AbortSignal):void;
   night():boolean;
   setNight(value:boolean):void;
   menu():void;
 }
 
 export function mountPreview(root:HTMLElement,start:Place="grove",onExit?:()=>void,campaign?:CampaignView){
+  const abort=new AbortController(), {signal}=abort;
   const audio=chimes(campaign?.volume??(()=>1));
-  const scene=new Tour(start,audio.play,matchMedia("(prefers-reduced-motion: reduce)").matches);
+  const motion=matchMedia("(prefers-reduced-motion: reduce)");
+  const scene=new Tour(start,cue=>{
+    if(cue!=="knock")return audio.play(cue);
+    if(!campaign)return audio.play("gate");
+    // The shared recording already goes through the game's Effects gain.
+    if(!document.hidden&&audio.volume&&campaign.volume())campaign.knock(.45*wetGain(audio.volume),signal);
+  },motion.matches);
+  motion.addEventListener("change",e=>{scene.reduced=e.matches;},{signal});
+  const appleKey="sweets.trail.inhaled";
+  try{scene.orchard.tried=localStorage.getItem(appleKey)==="1";}catch{/* Session only. */}
+  let learned=scene.orchard.tried;
   campaign?.mount(scene,()=>showMenu(true),worlds);
   scene.night=campaign?campaign.night():new URLSearchParams(location.search).get("night")==="1";
-  const abort=new AbortController(), {signal}=abort;
   const frame=document.createElement(campaign?"section":"main");
   frame.className="trail-preview";
   frame.setAttribute("aria-label",campaign?"Campaign map":"Explore world maps");
@@ -132,7 +162,7 @@ export function mountPreview(root:HTMLElement,start:Place="grove",onExit?:()=>vo
     </nav>
     <div class="trail-screen">
       <canvas tabindex="0" aria-label="Playable world map" aria-describedby="trail-how"></canvas>
-      <p id="trail-how" class="trail-hidden">Move with Left and Right. Space jumps, hold to float. Up tries a door. X to inhale. Escape opens the map menu.</p>
+      <p id="trail-how" class="trail-hidden">Move with Left and Right. Space jumps, hold to float. Up tries a door. Hold X to inhale. Escape opens the map menu.</p>
       <span class="trail-hidden" role="status" aria-live="polite"></span>
       <button class="trail-night-hit" type="button" data-cmd="night" aria-label="Night mode" aria-keyshortcuts="N"></button>
       <button class="trail-menu-hit" type="button" data-cmd="menu" aria-label="${campaign?"Campaign menu":"World maps and controls"}" title="${campaign?"Campaign menu":"World maps and controls"} (Esc)"></button>
@@ -250,16 +280,21 @@ export function mountPreview(root:HTMLElement,start:Place="grove",onExit?:()=>vo
       frame.classList.toggle("trail-shot",shot==="boss"||shot==="ladder"||shot==="rift"||shot==="change");
       frame.classList.toggle("trail-touch",touch);
     }
-    draw(images,scene,touch&&!portrait,hints,pixelRatio);
+    const inhale=scene.appleHint(touch);
+    draw(images,scene,touch&&!portrait,hints,pixelRatio,inhale);
     if((scene.event||scene.actor.trip)&&canvas.style.cursor==="pointer"){
       canvas.style.cursor="default";
       canvas.title="";
     }
-    const message=scene.route.name+" "+(scene.event?.kind==="rift"?
-      (scene.riftOpen===1?"The Void is open":"Unlocking the Void"):prompt(scene));
+    const clue=scene.clue;
+    const detail=inhale?inhale.text+" to pull down the apple.":clue&&clue.age>=0?
+      (clue.kind==="gold"?"Two streaks of gold cross the sky.":"Three knocks sound from the pipe."):"";
+    const title=(scene.route.name+" "+(scene.event?.kind==="rift"?
+      (scene.riftOpen===1?"The Void is open":"Unlocking the Void"):prompt(scene))).trim();
+    const message=detail?title+". "+detail:title;
     if(message!==shown){
       info.textContent=shown=message;
-      canvas.setAttribute("aria-label",message.trim()+" map");
+      canvas.setAttribute("aria-label",title+" map");
       worlds();
     }
   }
@@ -282,6 +317,10 @@ export function mountPreview(root:HTMLElement,start:Place="grove",onExit?:()=>vo
       const step=Math.min(1/120,dt);
       scene.step(step);
       dt-=step;
+    }
+    if(!learned&&scene.orchard.tried){
+      learned=true;
+      try{localStorage.setItem(appleKey,"1");}catch{/* Session only. */}
     }
     campaign?.update(scene);
     if(touch&&heldInhale!==scene.held.has("inhale"))syncButtons();

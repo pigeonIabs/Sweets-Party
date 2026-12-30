@@ -75,7 +75,7 @@ const vines:Vine[]=[];
 // Reusable ImageData buffers and WASM linear-memory scratch slots so snare
 // frames issue a single putImageData per canvas with zero per-frame garbage.
 const depth=new Float32Array(n*n);
-const surface=new Int16Array(n*n);
+const surface=new Int32Array(n*n);
 let snareBackImg: ImageData | null = null;
 let snareFrontImg: ImageData | null = null;
 let snareBackU32: Uint32Array | null = null;
@@ -124,7 +124,9 @@ export function drawSnare(back:Surface,front:Surface,seed:number,age:number,u:nu
   const wasm=getWasmAccel();
   const count=vine.pose.length;
   let useWasm=false;
-  if(wasm) {
+  // Older cached modules prepare only 512 samples, then trap when a later
+  // sample is visible. Choose the complete JS path before touching the buffers.
+  if(wasm && count <= (wasm.grove_snare_capacity?.() ?? 512)) {
     if(!snareWasmBack) {
       snareWasmBack=wasm.alloc(n*n*4,4);
       snareWasmFront=wasm.alloc(n*n*4,4);

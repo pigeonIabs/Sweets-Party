@@ -303,13 +303,20 @@ function shutter(c:Ctx,scene:Tour){
   c.restore();
 }
 
-function world(c:Ctx,a:Images,scene:Tour,t:number){
+type AppleHint=ReturnType<Tour["appleHint"]>;
+function world(c:Ctx,a:Images,scene:Tour,t:number,hint:AppleHint){
   const {x,w}=scene.camera;
   landscape(c,a,scene,t);
   guardians(c,a,scene,t);
   doors(c,a,scene,t);
   // A falling apple and the heart follow the player in front of the door.
   fruit(c,a,scene,t);
+  if(hint){
+    const left=hint.x+14,top=hint.y-7,width=textWidth(hint.text,false)+10;
+    plaque(c,left,top,width,14,border);
+    for(let i=0;i<4;i++)box(c,left-3+i,hint.y-i,1,1+i*2,border);
+    label(c,hint.text,left+floor(width/2),top+4,ink,"",false);
+  }
   for(let i=0;i<scene.route.stars.length;i++){
     if(scene.hiddenStars.has(i))continue;
     const pos=scene.starPosition(i);
@@ -351,7 +358,7 @@ export function painter(out:Ctx) {
   const layer=document.createElement("canvas").getContext("2d")!;
   const overlay=document.createElement("canvas").getContext("2d")!;
   let night:Images|undefined, previousHUD="";
-  return (images:Images,scene:Tour,touch:boolean,hints:boolean,displayScale=1)=>{
+  return (images:Images,scene:Tour,touch:boolean,hints:boolean,displayScale=1,hint?:AppleHint)=>{
     const a=scene.night?(night??=moonlit(images)):images;
     const {camera:{x,y,w,h},actor,event}=scene;
     // The closed star covers every pixel. Simulation continues in Tour.step.
@@ -368,7 +375,7 @@ export function painter(out:Ctx) {
       layer.imageSmoothingEnabled=overlay.imageSmoothingEnabled=false;
     }
     horizon(out,layer,a,scene,t);
-    movingLayer(out,layer,scene.camera,scene.camera,()=>world(layer,a,scene,t));
+    movingLayer(out,layer,scene.camera,scene.camera,()=>world(layer,a,scene,t,hint));
 
     const going=event&&event.kind!=="change"&&event.kind!=="ladder"&&event.age<.42;
     const blink=actor.resting&&t%3.7<.17;

@@ -49,6 +49,8 @@ export type PlannedStep =
   | { kind: "end" };
 
 export interface CookingSearchOptions {
+  /** Optional public campaign objective for coaching. CPU policies omit it. */
+  scoreGoal?: (state: TurnState, tableValue: number) => number;
   beamWidth?: number;
   maxSteps?: number;
   replyPlies?: number;      // 0 = no opponent lookahead, 1 = 2-ply, 2 = 3-ply, -1 = auto (default)
@@ -490,6 +492,7 @@ function stateHashNum(s: TurnState): number {
 
 interface BeamBaseline {
   start: TurnState;
+  scoreGoal?: CookingSearchOptions["scoreGoal"];
   scores: number[];
   pruning: number[];
   generation: number;
@@ -567,7 +570,7 @@ function scoreTurnState(s: TurnState, beam: BeamBaseline, w: EvalWeights, allowN
       val += bestBonus;
     }
   }
-  return val;
+  return beam.scoreGoal ? beam.scoreGoal(s, val) : val;
 }
 
 function computeOwnOpenMask(actor: SimPlayer): Uint8Array {
@@ -1130,7 +1133,8 @@ function expandState(
       checkAutoEnd(c);
       const hId = isRoot ? findMarketHelperId(h) : null;
       pushChild(c, isRoot && hId ? { type: "takeMarketToken", tokenId: hId } : null, `helper:${h}`, { kind: "helper", h });
-      if (h === 1 || h === 2 || h === 3 || (h === 0 && (s.isClassic || freeStorage >= marketIngs))) {
+      // A campaign can reward placing a gift before taking the helper.
+      if (!beam.scoreGoal && (h === 1 || h === 2 || h === 3 || (h === 0 && (s.isClassic || freeStorage >= marketIngs)))) {
         return next;
       }
     }
@@ -1263,10 +1267,11 @@ function solveTurnBeam(
   useNnue = true,
   allowConvert = true,
   allowHeartBreak = true,
+  scoreGoal?: CookingSearchOptions["scoreGoal"],
 ): Map<string, { state: TurnState; value: number }> {
   const bestByRoot = new Map<string, { state: TurnState; value: number }>();
   const completedScoreCache = new Map<number, number>();
-  const beam: BeamBaseline = { start, scores: [], pruning: [], generation: partyCacheGeneration };
+  const beam: BeamBaseline = { start, scoreGoal, scores: [], pruning: [], generation: partyCacheGeneration };
 
   const recordCompleted = (s: TurnState) => {
     const h = (stateHashNum(s) ^ Math.imul(Math.round((s.infoBonus - s.rivalCompletedPenalty - s.convertMarketWeight) * 100), 2654435761)) >>> 0;
@@ -1504,7 +1509,7 @@ export function rankCookingActions(
   const beamWidth = opts.beamWidth ?? defaultBeam;
   const maxSteps = opts.maxSteps ?? (hasBonus ? 16 : (numPlayers >= 6 ? 8 : 10));
 
-  const byRoot = solveTurnBeam(start, w, beamWidth, maxSteps, game, true, useNnue, allowConvert, allowHeartBreak);
+  const byRoot = solveTurnBeam(start, w, beamWidth, maxSteps, game, true, useNnue, allowConvert, allowHeartBreak, opts.scoreGoal);
   if (byRoot.size === 0) {
     return legal.map(c => ({ action: c.action, value: 0, planSteps: [], endState: start }));
   }
@@ -1517,7 +1522,9 @@ export function rankCookingActions(
     return legal.map(c => ({ action: c.action, value: 0, planSteps: [], endState: start }));
   }
 
-  const wantReplyPlies = opts.replyPlies ?? -1;
+  // Reply simulations return ordinary table scores. Don't average those
+  // with a count of gifts, printed points or other campaign requirements.
+  const wantReplyPlies = opts.scoreGoal ? 0 : opts.replyPlies ?? -1;
   const finalScoreByRoot = new Map<string, number>();
   for (const c of candidates) finalScoreByRoot.set(c.state.rootKey, c.value);
 

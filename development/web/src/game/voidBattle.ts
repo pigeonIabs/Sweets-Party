@@ -1,5 +1,6 @@
 import type { GameSnapshot } from "./types";
 import { bossPartyResult, isBossParty } from "./bossParty";
+import { shouldEndSweetsMaking } from "./serving";
 import { entryHp, RUSH_HP, RUSH_MAGOLOR_HP, VOID_HP } from "./battleHealth";
 export { VOID_HP } from "./battleHealth";
 
@@ -40,12 +41,17 @@ export function voidBattle(game: GameSnapshot | null | undefined) {
   const result = party ? bossPartyResult(game) : heroHp && bossHp ? null : heroHp ? "win" : bossHp ? "loss" : "draw";
   const magic = game.campaign?.voidMagic;
   const defending = game.phase === "making" && game.currentPlayerIndex === 0;
+  // A helper or a tray trade can leave several plays after the last
+  // sweet. Only Beam loses its effect before the turn actually ends.
+  const partyNext = party && game.phase === "making" && shouldEndSweetsMaking(game);
+  const beamExpired = partyNext && defending && magic?.spell?.kind === "beam";
   const twoForms = !!rush && max===RUSH_MAGOLOR_HP;
   const form = twoForms ? magolorForm(bossHp) : { soulForm:false, formHp:bossHp, formName:VOID_BOSS_NAME };
   const awake = party ? game.recipeDeck.length <= 4 && game.phase !== "openingDraft"
     : twoForms ? form.soulForm : bossHp <= max/2;
   return { max, heroMax, hero, boss, heroHp, bossHp, result, magic, defending, rush, party, awake,
-    ...form, formMax:twoForms ? VOID_HP : max, picks:game.drawActionsTaken } as const;
+    ...form, formMax:twoForms ? VOID_HP : max, twoForms, deckEmpty:game.recipeDeck.length === 0,
+    partyNext, beamExpired, picks:game.drawActionsTaken } as const;
 }
 
 export type VoidBattle = NonNullable<ReturnType<typeof voidBattle>>;

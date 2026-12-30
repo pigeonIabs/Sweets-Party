@@ -13,6 +13,7 @@ export type Route = {
   ground: Point[];
   ledges: Ledge[];
   doors: Door[];
+  doorReach?: Readonly<Record<number, number>>;
   stars: Point[];
   stop: number;
   exit: number;
@@ -137,6 +138,7 @@ export const routes: Record<Place, Route> = {
       [sluice.drop,1716,235,"brick"],[sluice.drop,1730,288,"brick"]],
     doors: [[224,326,"Cloudy Park"],[685,292,"Pinwheel Pastures"],[1092,252,"Skyway Crossing"],
       [1496,184,"King Dedede"],[sluice.x,sluice.y,"Moonflow Sewers"]],
+    doorReach: {4:22}, // The wide arch under the cliff.
     stars: [[295,278],[353,292],[389,288],[424,283],[461,269],[506,277],[628,254],[593,243],[551,224],[615,184],[766,171],[812,206],[880,226],[957,218],[984,205],[1041,191],[1167,200],[1229,201]],
     stop: sluice.stop, exit: sluice.x,
   },

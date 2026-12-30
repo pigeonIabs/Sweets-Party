@@ -88,6 +88,10 @@ function loadBossBuffer(stage: BossStage, ctx: AudioContext): Promise<AudioBuffe
 // Reprise master length. Some Vorbis decoders expose the final packet's
 // padding, so stop at the musical boundary, rounded to the output clock.
 const CASTLE_LOOP_SECONDS = 2_143_595 / 44_100;
+// Bring the glass accents forward on small speakers while keeping the deep
+// swells and the door sequence intact. The loop stays on its original clock.
+const VOID_PRESENCE_DB = 6;
+const VOID_SHELF_HZ = 145;
 
 // Each jukebox slot can stream a café recording or play an exact loop from
 // the fighting stages. Only the caller decides when to force a loop.
@@ -97,6 +101,8 @@ export class MusicDeck {
   private record?: Recording;
   private context?: AudioContext;
   private gain?: GainNode;
+  private presence?: BiquadFilterNode;
+  private combat = false;
   private source?: AudioBufferSourceNode;
   private offset = 0;
   private origin = 0;
@@ -146,6 +152,15 @@ export class MusicDeck {
     this.audio.volume = value;
     this.syncGain();
   }
+  set voidCombat(value: boolean) {
+    if (this.combat === value) return;
+    this.combat = value;
+    if (this.presence) {
+      const gain = this.presence.gain, now = this.presence.context.currentTime;
+      gain.cancelScheduledValues(now);
+      gain.setTargetAtTime(value ? VOID_PRESENCE_DB : 0, now, .14);
+    }
+  }
   private syncGain() {
     if (this.gain) this.gain.gain.value = this.audio.muted ? 0 : this.audio.volume;
   }
@@ -188,7 +203,16 @@ export class MusicDeck {
         node.loopEnd = record.stage === "summit"
           ? Math.min(buffer.duration, Math.round(CASTLE_LOOP_SECONDS * buffer.sampleRate) / buffer.sampleRate)
           : buffer.duration;
-        node.connect(this.gain);
+        if (record.stage === "void") {
+          if (!this.presence) {
+            this.presence = context.createBiquadFilter();
+            this.presence.type = "highshelf";
+            this.presence.frequency.value = VOID_SHELF_HZ;
+            this.presence.gain.value = this.combat ? VOID_PRESENCE_DB : 0;
+            this.presence.connect(this.gain);
+          }
+          node.connect(this.presence);
+        } else node.connect(this.gain);
         node.onended = () => {
           if (this.source !== node) return;
           node.disconnect();
@@ -235,6 +259,7 @@ export class MusicDeck {
   dispose() {
     this.audio.onplay = this.audio.onpause = this.audio.onended = this.audio.ontimeupdate = null;
     this.pause();
+    this.presence?.disconnect();
     this.gain?.disconnect();
     this.audio.removeAttribute("src");
     this.audio.load();

@@ -1,7 +1,8 @@
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { aiDifficultyProfile } from "../game/aiConfig";
 import { characterTokenArt, recipeArt } from "../game/assets";
-import type { StageResult, StageStatus } from "../game/campaign";
+import { retryAdvice, type StageResult, type StageStatus } from "../game/campaign";
+import { printedPoints } from "../game/serving";
 import { characterTokenLabel } from "../game/customization";
 import { RECIPE_BY_ID } from "../game/data";
 import type { SoloPostgameReport } from "../game/soloExperience";
@@ -68,7 +69,7 @@ export function PartyTotals({players}:{players:PlayerState[]}) {
     <thead><tr><th scope="col">Player</th><th scope="col">Cooking</th><th scope="col">Guests</th><th scope="col">Total</th></tr></thead>
     <tbody>{players.map((p,i)=><tr key={p.uid} data-leader={p.score===best}>
       <th scope="row">{i===0?"You":p.displayName}</th>
-      <td>{p.score-p.guestScore}</td><td>+{p.guestScore}</td><td>{p.score}</td>
+      <td>{p.score-p.guestScore}<small className="boss-printed">{printedPoints(p.completedRecipes)} printed</small></td><td>+{p.guestScore}</td><td>{p.score}</td>
     </tr>)}</tbody>
   </table>;
 }
@@ -84,25 +85,25 @@ export function StageFaces({stage}:{stage:Stage}) {
 function CampaignRules({stage}:{stage:Stage}) {
   if (stage.arena==="grove") return <CrownRules stage={stage} />;
   if (stage.arena==="summit") return <div className="crown-rules">
-    <p><b>King Dedede</b> sends a courier on your fourth turn and every nine turns after that. You can also stop him by finishing your sweet or filling two slots on the same sweet before he gets across. During Hammer Feast, use the marked ingredient on your board or Meta Knight’s to deny Dedede 2 points.</p>
+    <p><b>King Dedede</b> sends a courier on your fourth turn and every nine turns after that. Tap the glowing letter coming from the right within 4.6 seconds. With reduced motion, use Catch before your turn ends. You can also finish your sweet or fill two slots on the same one before delivery. During Hammer Feast, use the marked ingredient on your board or Meta Knight’s to deny Dedede 2 points.</p>
     <p><b>Meta Knight</b> cuts one market pick unless you place an ingredient on his sweet before or with your second pick. If he hits, you can still use your tray or end your turn once your picks run out. During Mach Tornado, place ingredients on two different boards or he scores 2. Stored ingredients count.</p>
-    <p><b>Royal Launch</b> follows each pair of moves. Each rival you failed to stop gets one extra pick. Form a heart on launch turn to stop both. The rivals compete for their own party scores.</p>
+    <p><b>Royal Launch</b> follows each pair of moves. Each rival you missed gets an extra pick. Form a heart on launch turn to cancel both bonuses. If the cards and ingredients at the start of your turn can’t make a heart, finish one of your sweets instead. “Locked in” means neither sweet can be finished with what you have.</p>
   </div>;
   return <div className="crown-rules">
     <p><b>Black Hole</b> closes the row and column of your first pick. The lanes stay closed until you return every pick or end your turn.</p>
-    <p><b>Crown thorns</b> give Magolor 2 points per thorn you take. At four or fewer sweets in the deck, up to four chips grow thorns instead of three.</p>
-    <p><b>Rift beam</b> gives Magolor a fourth pick if you take any marked chip. Returning all marked picks cancels the bonus.</p>
+    <p><b>Crown thorns</b> give Magolor 2 points per thorn at the end of your turn. Return a marked chip to remove its pending points. With four or fewer sweets in the deck, up to four chips grow thorns.</p>
+    <p><b>Rift Beam</b> marks chips to avoid. Taking even one gives Magolor a fourth pick if cooking continues. Return all marked picks to cancel the bonus.</p>
   </div>;
 }
 
 function CrownRules({stage}:{stage:Stage}) {
   if(stage.arena==="grove")return <div className="crown-rules">
-    <p><b>Apple drop</b> grows above the marked spot on your sweet. On pick three or when your turn ends, it knocks off one ingredient there. An empty spot or a finished sweet makes it miss.</p>
+    <p><b>Apple drop</b> knocks a chip off the marked spot on pick three or when your turn ends. Leave the spot empty or finish the sweet to dodge it. You can also store a matching chip on pick three, let the apple fall, then replace the lost chip from your tray before ending your turn.</p>
     <p><b>Air puff</b> blows one chip off your tray after pick two. Use your stored ingredients first.</p>
     <p><b>Root snare</b> pulls marked chips underground after pick one. Take your favorite first.</p>
   </div>;
   return <div className="crown-rules">
-    <p><b>King Dedede</b> orders Escargoon to send a Waddle Dee after a marked chip. Take it, use it or finish its sweet by pick two. When he raises his hammer, take either marked chip to stop him forging a Universal Drop or dealing 2 damage.</p>
+    <p><b>King Dedede</b> sends a Waddle Dee after a circled chip. By pick two, take the marked market chip, spend the marked tray chip or finish the outlined sweet. For Hammer Slam, take either marked chip by pick two to stop Dedede forging a Universal Drop or dealing 2 damage.</p>
     <p><b>Meta Knight</b> can cut a pick away. Hit him by pick two to stop his crescent. During a tornado, place your first pick directly or the wind empties your tray.</p>
     <p><b>Royal launch</b> deals 3 damage unless you score 3 points first. Free either rival to end their team attacks. The survivor gets a third pick.</p>
   </div>;
@@ -113,6 +114,7 @@ export function StageGuide({ stage, status, history, close, rush }: {
   rush?: RushState;
 }) {
   const partyBoss = (stage.arena || isSoul(stage)) && stage.goal.kind==="win";
+  const singleForm = isSoul(stage) && stage.goal.kind === "damage" && stage.goal.target === VOID_HP;
   const scenery = useGroveScene();
   return <Sheet title={stage.title} close={close}>
     <section className="stage-guide">
@@ -131,9 +133,14 @@ export function StageGuide({ stage, status, history, close, rush }: {
         {prizesForStage(stage.id).map(item => <span key={item.key}><PrizeArt item={item} />
           {item.label}{item.kind === "pin" ? " pin" : item.kind === "character" ? " portrait" : ""}</span>)}
       </div>}
-      <p>{stage.tip}</p>
+      {!partyBoss && !(rush && isSoul(stage)) && <p>{stage.tip}</p>}
+      {history?.cleared && trailNotes[stage.id] && <p className="guide-note"><b>Trail note</b> {trailNotes[stage.id]}</p>}
       {partyBoss ? <CampaignRules stage={stage} /> : stage.arena && <CrownRules stage={stage} />}
-      {!partyBoss && isSoul(stage) && <p>Avoid spikes for two picks. Stop a rift beam by picking from the marked row first. Grab the black hole’s target before he steals it. Returning a pick can reopen a blocked attack.</p>}
+      {!partyBoss && isSoul(stage) && <div className="crown-rules">
+        <p><b>Rift Beam</b> marks shields in Rush. Take one first to block the hit. Magolor still gets four picks.</p>
+        <p><b>Crown thorns</b> hurt on either of your first two picks. Taking an unmarked Kirby helper first dodges the entire attack.</p>
+        <p><b>Black Hole</b> steals the marked chip unless you take it first. Returning a pick can reopen a blocked attack.</p>
+      </div>}
       {stage.arena || isSoul(stage) ? (
         <p>Choose 2 of 3 randomly dealt sweets. Each boss starts with a signature sweet and one other sweet.</p>
       ) : <div className="stage-hand" aria-label="Opening sweets">
@@ -142,11 +149,12 @@ export function StageGuide({ stage, status, history, close, rush }: {
           return <img key={id} alt={card.name} title={card.name} src={recipeArt(card)} />;
         })}
       </div>}
-      <p>{rush ? `Boss Rush · Fight ${rush.clears.length + 1} of 3. You entered with ${entryHp(rush)} of ${RUSH_HP} HP. ` +
+      <p>{rush ? `${rush.practice ? "Unranked practice" : "Boss Rush"} · Fight ${rush.clears.length + 1} of 3. You entered with ${entryHp(rush)} of ${RUSH_HP} HP. ` +
         (stage.arena === "summit" ? `Dedede has ${summitHealth[1]} HP and Meta Knight has ${summitHealth[2]}. Aim with their bars or keys 1 and 2. `
+          : singleForm ? `Magolor Soul has ${VOID_HP} HP. `
           : isSoul(stage) ? `Magolor and Magolor Soul have ${VOID_HP} HP each. `
           : `${stageRivals(stage)} has ${stage.goal.target} HP. `) +
-        "Each point deals 1 damage. Your HP carries over. A knockout or double knockout ends the run."
+        "Each point deals 1 damage. " + (rush.practice ? "Only this fight is replayed. Your saved run and best stay unchanged." : "Your HP carries over. A knockout or double knockout ends the run.")
         : partyBoss ? `${bossDeckSize(stage.id)} sweets in play. When the deck runs out and someone clears their board, finish the turn and host the party. Each heart adds a guest to your three invitations. Finish ahead of every rival after guest points. A tie means a retry.`
         : stage.goal.kind === "win" ? "The final margin includes guest points. A tie does not count." : "Meet the goal and finish the match. Either place counts."}</p>
     </section>
@@ -222,8 +230,9 @@ export function StageRewards({ report, status }: { report: SoloPostgameReport; s
       </button>
       <div>
         {status.goal.done && <strong className="stage-achievement">{stops[status.stage.id][1]}</strong>}
-        <h3>{status.goal.label} <span>{status.goal.progress}</span></h3>
-        <p>{!status.goal.done ? status.stage.tip
+        <h3>{status.goal.label} {(!status.goal.done && status.goal.kind==="win" && !status.goal.bonus && status.goal.value===0)
+          ? null : <span>{status.goal.progress}</span>}</h3>
+        <p>{!status.goal.done ? retryAdvice(status)
           : !next && !previouslyCleared ? "Boss Rush unlocked! Find it on the campaign map."
           : !next ? "You cleared all twelve stages!"
           : previouslyCleared ? "Stage complete!"

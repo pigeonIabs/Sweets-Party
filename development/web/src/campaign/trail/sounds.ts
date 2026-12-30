@@ -5,7 +5,7 @@ import type { Cue } from "./tour";
 export const defaultVolume=20;
 export type Voice={notes:number[],peak:number,tail:number,spacing:number};
 export const voices:Record<Exclude<Cue,"wet">,Voice|undefined>={
-  float:undefined,inhale:undefined,
+  float:undefined,inhale:undefined,knock:undefined, // The campaign supplies the recorded knock.
   jump:{notes:[294],peak:.026,tail:.11,spacing:0},
   land:{notes:[123],peak:.018,tail:.085,spacing:0},
   splash:{notes:[196],peak:.021,tail:.1,spacing:0},

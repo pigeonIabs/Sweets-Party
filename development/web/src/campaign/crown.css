@@ -95,7 +95,8 @@
   text-decoration:underline;
   text-underline-offset:.24em;
 }
-:root .cottage-app[data-crown] :is(.cs h2,.cb,.cb span,.recent-activity p) {
+:root .cottage-app[data-crown] :is(.cs h2,.cb,.cb span),
+:root .cottage-app[data-crown-phase=making] .recent-activity p {
   color:var(--court-ink);
   text-shadow:0 2px var(--court-shadow);
 }
@@ -358,6 +359,7 @@ button.crown-health:is(:enabled:hover,:focus-visible) {
   cursor:pointer;
 }
 .crown-tell button:is(:hover,:focus-visible) { outline:2px solid white; }
+.courier-catch:focus-visible { outline:3px dashed #fff9af; outline-offset:2px; }
 .crown-tell b { font:900 .7em/1.2 Nunito,sans-serif; text-transform:uppercase; letter-spacing:.075em; }
 .crown-tell p { font:800 .77em/1.25 Nunito,sans-serif; margin:0; text-wrap:pretty; }
 .crown-tell:is([data-state=safe],[data-state=cancel])>span { color:#adffa6; }
@@ -381,23 +383,6 @@ button.crown-health:is(:enabled:hover,:focus-visible) {
 :root [data-crown-phase=making] :is(.co,.cs) svg {
   filter:drop-shadow(0 1px 1px var(--outline-ink)) drop-shadow(0 0 2px var(--outline-ink));
 }
-.boss-invites {
-  display:grid;
-  gap:.23em;
-  width:fit-content;
-  max-width:100%;
-  min-width:0;
-  justify-self:end;
-  padding:.4em .65em;
-  font:600 .92em/1.2 Fredoka,sans-serif;
-  font-variant-numeric:tabular-nums;
-  color:var(--court-ink,var(--void-ink));
-}
-.boss-invites strong { color:var(--court-light,var(--void-aura)); text-align:right; font-weight:650; }
-.boss-invites>span { display:flex; gap:.8em; justify-content:space-between; align-items:baseline; }
-.boss-invites b { font-weight:560; }
-.boss-invites>span>span { white-space:nowrap; }
-.boss-invites small { color:#ffbcd1; margin-right:.65em; }
 /* Let the shadow follow the copy as it wraps. It must not reserve room
    in the HUD or cover the moving court behind the other columns. */
 [data-crown=summit] .crown-hud :is(.crown-tell,.boss-invites) {
@@ -412,46 +397,6 @@ button.crown-health:is(:enabled:hover,:focus-visible) {
   pointer-events:none;
   background:radial-gradient(ellipse at center, color-mix(in srgb, var(--court-shadow) 68%, transparent) 28%, transparent 82%);
 }
-.void-hud .boss-invites {
-  grid-column:3;
-  font-size:clamp(13px,1.24vw,27px);
-  text-shadow:0 2px 3px #05010c,0 0 5px #05010c;
-}
-:root [data-void] .void-hud[data-party-boss] { background:none; position:relative; }
-.boss-totals {
-  width:min(100%,30em);
-  color:var(--court-ink,var(--void-ink));
-  font:760 clamp(13px,1.06vw,24px)/1.25 Nunito,sans-serif;
-  font-variant-numeric:tabular-nums;
-  border-collapse:collapse;
-  text-align:right;
-}
-.boss-totals th,.boss-totals td { padding:.29em .45em; }
-.boss-totals th:first-child { text-align:left; }
-.boss-totals thead { color:var(--court-note,var(--void-note)); border-bottom:1px solid currentColor; }
-.boss-totals [data-leader=true] { color:var(--court-light,var(--void-aura)); }
-.boss-totals td:last-child { font-weight:950; font-size:1.18em; }
-.party-head .party-rivals {
-  display:block;
-  pointer-events:none;
-  image-rendering:pixelated;
-  width:100%;
-  min-width:0;
-  height:clamp(60px,14vh,190px);
-}
-@media(min-width:981px) and (max-height:815px) {
-  .party-head .party-rivals { height:11vh; }
-}
-@media(max-width:760px) {
-  .party-head .party-rivals { width:64px; height:55px; }
-}
-@media(max-width:620px) {
-  .boss-invites,.void-hud .boss-invites { padding-inline:.13em; font-size:12px; }
-  .boss-invites>span { gap:.27em; }
-  .boss-invites small { display:none; }
-  .boss-totals th,.boss-totals td { padding:.21em .24em; }
-}
-
 /* The number of decks, full-size targets and occupied seats determine
    column widths. The main board and our sweets stay next to one another. */
 @media(min-width:861px),(min-width:640px) and (max-height:540px) {
@@ -831,6 +776,7 @@ button.crown-health:is(:enabled:hover,:focus-visible) {
 }
 /* The epilogue returns to a small field in front of the cleared arena.
    Keep the token and pin unlocks from the original doors. */
+body:has([data-crown-phase=finished] .crown-ending) { overflow-y:auto; }
 :root [data-crown-phase=finished] .c1u:has(.c1n) {
   height:auto; min-height:100dvh; overflow:visible;
   display:flex; flex-direction:column;
@@ -910,6 +856,23 @@ button.crown-health:is(:enabled:hover,:focus-visible) {
 
 /* Keep both rows of result actions within reach on a phone. */
 :root .crown-ending .crown-aftermath { text-wrap:balance; }
+/* A first clear can award a whole row of guests alongside the pin.
+   Give them room without moving the controls below the scorecard. */
+@media(min-width:521px) and (min-height:536px) {
+  .crown-ending:has(.stage-unlocks button:nth-of-type(4)) {
+    width:min(45em,96%);
+    --ending-inset:min(2vw,1.8em);
+  }
+  .crown-ending .stage-results { font-size:clamp(14px,min(1.1vw,2dvh),23px); }
+}
+@media(min-width:521px) and (min-height:536px) and (max-height:815px) {
+  .crown-ending { gap:.4em; padding-bottom:1em; }
+  .crown-ending[data-arena=grove] .crown-curtain { width:min(18em,30dvh); }
+  .crown-ending[data-arena=summit] .crown-curtain { max-height:18dvh; }
+  :root .crown-ending .stage-results { margin-block:.32em .55em; padding:.68em .85em; gap:.6em; }
+  .crown-ending .stage-unlocks button { padding:.26em .5em; }
+  .crown-ending .stage-unlocks :is(img,.souvenir-pin) { width:2em; height:2em; }
+}
 @media(max-width:520px) {
   :root [data-crown-phase=finished] .c21 { margin-bottom:9px; }
   .crown-ending { --ending-inset:.65em; font-size:14px; gap:.48em; padding:0 var(--ending-inset) 1em; }
@@ -960,4 +923,47 @@ button.crown-health:is(:enabled:hover,:focus-visible) {
 .crown-tell .launch-charge {
   color:#ffe3a3;
   font:800 .68em/1.2 Nunito,sans-serif;
+}
+/* Keep the ring inside its exact hit area, even with a full market or
+   a stacked ingredient. Swapping the sweet moves the marker with it. */
+[data-crown=summit] :is(.token-button,.classic-table-slot)[data-crown-mark=raid]::after,
+[data-crown=summit] .classic-recipe-token-slot[data-raid-target]::after,
+[data-crown=summit] .token-button[data-crown-mark=hammer]::after {
+  content:"";
+  position:absolute;
+  inset:3%;
+  border:clamp(2px,.23vw,5px) solid #fff289;
+  border-radius:50%;
+  box-shadow:0 0 0 2px #54203f,inset 0 0 0 2px #54203f,0 0 7px #ffd05b;
+  z-index:2;
+  pointer-events:none;
+}
+[data-crown=summit] .token-button[data-crown-mark=hammer]::after {
+  border-style:dashed;
+  border-color:#ffcb67;
+}
+[data-crown=summit] .cu .recipe-sheet[data-crown-mark=raid]::after {
+  content:"";
+  position:absolute;
+  inset:1%;
+  border:clamp(2px,.23vw,5px) solid #fff289;
+  border-radius:7%;
+  box-shadow:0 0 0 2px #54203f,inset 0 0 0 2px #54203f;
+  z-index:4;
+  pointer-events:none;
+}
+/* In the Castle this reminder stays by the invitation tally. The global
+   floating notice would obscure the courier and the two rivals. */
+[data-crown=summit][data-crown-phase=making] .deck-empty-warning { display:none; }
+.crown-rivals .castle-empty {
+  justify-self:end;
+  max-width:25em;
+  padding-inline:.75em;
+  text-align:right;
+  text-wrap:pretty;
+  font:800 .72em/1.22 Nunito,sans-serif;
+  color:var(--court-light);
+  -webkit-text-stroke:3px var(--outline-ink);
+  paint-order:stroke fill;
+  text-shadow:0 1px 2px var(--outline-ink);
 }

@@ -24,11 +24,16 @@ export function comparisonKey(game: GameSnapshot, action: GameAction): string {
   const source = "source" in action ? action.source
     : game.market.some(t => t.id === action.tokenId) ? "market"
     : game.turnHand.some(t => t.id === action.tokenId) ? "hand" : "reserve";
-  const key = [action.type, source, token?.kind === "ingredient" ? token.type : action.tokenId,
+  // An apple can target a specific socket and a beam can mark just one
+  // of two matching chips. The planner cannot swap those destinations.
+  const spell = game.campaign?.voidMagic?.spell;
+  const move = game.campaign?.crown?.move;
+  const positional = (spell && !spell.result) || (move && !move.result);
+  const key = [action.type, source, !positional && token?.kind === "ingredient" ? token.type : action.tokenId,
     game.pickedThisTurnTokenIds.includes(action.tokenId), game.conversionTokenIds.includes(action.tokenId)];
   if ("recipeId" in action && "slotId" in action) {
     const card = game.players.find(p => p.uid === action.playerUid)?.activeRecipes.find(r => r.instanceId === action.recipeId);
-    key.push(action.playerUid, action.recipeId, card?.slots.find(s => s.slotId === action.slotId)?.type ?? action.slotId);
+    key.push(action.playerUid, action.recipeId, positional ? action.slotId : card?.slots.find(s => s.slotId === action.slotId)?.type ?? action.slotId);
   }
   return JSON.stringify(key);
 }

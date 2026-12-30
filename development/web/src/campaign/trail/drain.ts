@@ -1,7 +1,7 @@
 import { plane, sceneryLayer } from "./depth";
 import { lanterns, seeps, waterwheel } from "./routes";
 import { box, oval, label, type Ctx, type Images } from "./sprites";
-import type { Tour } from "./tour";
+import { pipeTaps, type Tour } from "./tour";
 
 const {round,floor,min,max,abs,sin,cos}=Math;
 
@@ -76,6 +76,28 @@ function seep(c:Ctx,p:typeof seeps[number],t:number,ink:string[]){
   }
 }
 
+// The copper pipe over the landing answers one beat at a time. Leave
+// three short marks in place so the rhythm is readable with audio off.
+function pipeReply(c:Ctx,age:number,reduced:boolean){
+  for(const [i,tap] of pipeTaps.entries()){
+    if(age<tap)break;
+    const x=661+(i-1)*7;
+    const burst=reduced?0:max(0,1-(age-tap)/.27);
+    const y=145+abs(i-1)*2-round(4*burst);
+    for(let j=0;j<7;j++){
+      const u=x+(i-1)*round(j*.43);
+      box(c,u-1,y-j,3,1,"#cf7626");
+      box(c,u,y-j,1,1,"#fff3a2");
+    }
+    if(burst>0){
+      c.globalAlpha=burst;
+      oval(c,x,155,11,5,"#ffb53455");
+      box(c,x-5,154,11,2,"#ffe092");
+      c.globalAlpha=1;
+    }
+  }
+}
+
 export function drainLandscape(c:Ctx,a:Images,scene:Tour,t:number){
   const view=scene.camera;
   const nearby=(x:number,r:number)=>x+r>=view.x&&x-r<=view.x+view.w;
@@ -88,6 +110,7 @@ export function drainLandscape(c:Ctx,a:Images,scene:Tour,t:number){
     c.drawImage(a.turbine,pose%8*160,floor(pose/8)*160,160,160,waterwheel.x-80,waterwheel.y-80,160,160);
   }
   c.drawImage(a.drain,0,-190);
+  if(scene.clue?.kind==="pipe")pipeReply(c,scene.clue.age,scene.reduced);
   if(nearby(574,38))ladder(c,scene);
   for(const [x,y,bottom,w] of [[120,284,378,61],[1040,249,378,10],[1134,249,378,10],[712,242,251,10]]){
     if(!nearby(x,w+15))continue;

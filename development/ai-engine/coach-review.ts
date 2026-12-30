@@ -2,9 +2,11 @@ import { HELPERS, INGREDIENTS, isRedRequirement } from "../web/src/game/data";
 import { countRecipesByColor } from "../web/src/game/logic";
 import { actionToken } from "../web/src/game/soloTally";
 import type { CoachReview } from "../web/src/game/coachComparison";
+import { stageStatus, type StageStatus } from "../web/src/game/campaign";
+import { stageBonusProgress } from "../web/src/game/stages";
 import type { GameAction, GameSnapshot, HelperType, IngredientType, PlayerState } from "../web/src/game/types";
 import type { RankedPartyOption } from "./party-solver";
-import type { PlannedStep, RankedCookingOption } from "./fast-turn-solver";
+import type { PlannedStep, RankedCookingOption, TurnState } from "./fast-turn-solver";
 import { HELPER_TO_IDX } from "./plan-step";
 import { ING_TO_IDX } from "./eval-model";
 
@@ -21,8 +23,15 @@ function verdict(best: boolean, gap: number): CoachReview["verdict"] {
   return gap < 0.5 ? "close" : "alternative";
 }
 
-export function partyReview(game: GameSnapshot, o: RankedPartyOption, top: RankedPartyOption): CoachReview {
+export function partyReview(
+  game: GameSnapshot, o: RankedPartyOption, top: RankedPartyOption, goal?: StageStatus["goal"],
+): CoachReview {
   const guest = game.openGuests[o.choiceIndex];
+  if (o.ungraded) return {
+    label: guest ? `Invite ${guest.name}` : "Draw a hidden guest",
+    outcome: "The coach has no reliable comparison for this invitation.",
+    verdict: "unknown", difference: "",
+  };
   const rival = game.players[o.nextRivalSeat];
   const counts = countRecipesByColor(game.players[game.currentPlayerIndex].completedRecipes);
   let scoring = "";
@@ -37,14 +46,19 @@ export function partyReview(game: GameSnapshot, o: RankedPartyOption, top: Ranke
     ? ` This guest is worth about ${points(o.nextRivalGain)} more to ${rival.displayName} than their best alternative now.` : "";
   const gap = (top.winProb - o.winProb) * 100;
   const margin = top.expectedMargin - o.expectedMargin;
-  const tied = Math.abs(gap) < 1e-7 && Math.abs(margin) < 1e-7;
-  const difference = gap > 0.2
+  const tied = Math.abs(gap) < 1e-7 && (goal !== undefined || Math.abs(margin) < 1e-7);
+  const chance = (probability: number) => `${Number((100 * probability).toFixed(1))}%`;
+  const lastPick = game.partyCursor === game.partyQueue.length - 1;
+  const difference = goal && lastPick && guest && goal.target > goal.value + o.immediatePoints
+    ? `The last invitation needs ${points(goal.target - goal.value)}. ${guest.name} scores ${points(o.immediatePoints)}. ${top.choiceIndex < 0 ? "Drawing blind" : "The coach’s pick"} gives you an estimated ${chance(top.winProb)} chance to clear.`
+    : goal ? `${goal.label}. Your estimated chance to clear rises from ${chance(o.winProb)} to ${chance(top.winProb)} with the coach’s pick.`
+    : gap > 0.2
     ? `The coach projects a ${Number(gap.toFixed(1))} percentage point advantage in win chance across the remaining picks.`
     : margin > 0.05 ? `Win chances are close. The coach projects a final margin about ${points(margin)} better against the strongest rival.`
     : "The projected outcomes are very close. Small differences can come from the simulated draws.";
   return {
     label: guest ? `Invite ${guest.name}` : "Draw a hidden guest",
-    outcome: `${points(o.immediatePoints)}${guest ? " now" : " on average"}.${scoring} Estimated win chance ${Number((100 * o.winProb).toFixed(1))}%.${denial}`,
+    outcome: `${points(o.immediatePoints)}${guest ? " now" : " on average"}.${scoring} Estimated ${goal ? "stage-clear" : "win"} chance ${chance(o.winProb)}.${denial}`,
     verdict: o === top ? "best" : tied ? "tie" : Math.abs(gap) < 1 && Math.abs(margin) < 0.5 ? "close" : "alternative",
     difference: o === top || tied ? "" : difference,
   };
@@ -197,7 +211,58 @@ function finishDifference(game: GameSnapshot, actor: PlayerState, finish: string
   return `The coach finishes ${finish} this turn. Your plan leaves it unfinished.`;
 }
 
-export function cookingReviews(game: GameSnapshot, actor: PlayerState, ranked: RankedCookingOption[]): CoachReview[] {
+// Compare only visible sockets. The search removes a completed sweet and
+// records a replacement count without exposing the next card in the deck.
+export function cookingGoal(game: GameSnapshot, actor: PlayerState) {
+  if (!game.campaign) return;
+  const goal = stageStatus(game, actor)?.goal;
+  if (!goal || goal.done || goal.kind === "damage") return;
+  const gifts = game.campaign.tally?.opponentPlacements ?? 0;
+  const bonus = stageBonusProgress(goal, actor, gifts);
+  if (goal.kind === "win" && (!bonus || bonus.count >= bonus.target)) return;
+  const target = bonus?.target ?? goal.target;
+  const label = bonus?.label ?? (goal.kind === "recipes" ? "sweets" : goal.kind === "sweetPoints" ? "printed points" : "gifts");
+  const count = (state: TurnState) => {
+    const player = state.players[actor.seat];
+    if (goal.kind === "recipes") return player.completedCount;
+    if (goal.kind === "sweetPoints") return goal.value + actor.activeRecipes.reduce((total, card) =>
+      total + (player.activeRecipes.some(c => c.instanceId === card.instanceId) ? 0 : card.points), 0);
+    if (goal.bonus === "heart") return player.hearts;
+    if (goal.bonus === "colors") return player.colorCounts.filter(n => n > 0).length;
+    let count = gifts;
+    for (const rival of game.players) {
+      if (rival === actor) continue;
+      for (const card of rival.activeRecipes) {
+        const after = state.players[rival.seat].activeRecipes.find(c => c.instanceId === card.instanceId);
+        count += card.slots.filter(s => !s.filled).length - (after?.openCount ?? 0);
+      }
+    }
+    return count;
+  };
+  const progress = (state: TurnState) => Math.min(target, count(state));
+  const keepsLink = (state: TurnState) => {
+    const me = state.players[actor.seat];
+    return me.activeRecipes.some(next => me.lastHeartOut === next.heartIn ||
+      me.activeRecipes.some(first => first !== next && first.heartOut === next.heartIn));
+  };
+  const score = (state: TurnState, tableValue: number) => {
+    const n = progress(state);
+    // Completing the whole tutorial is equally good by any route. Otherwise
+    // use the table estimate only to break ties in objective progress.
+    if (goal.kind !== "win" && n === target && state.completedTurn) return target + 1;
+    const table = 0.5 + Math.atan(tableValue) / Math.PI;
+    // Serving the pretzel before Citrus Wave breaks their only link.
+    // Prefer a still-visible path to the required heart over hoping the
+    // replacement sweet happens to match.
+    if (goal.bonus === "heart" && n < target) return (Number(keepsLink(state)) + table) / 2;
+    return n + table;
+  };
+  return { target, label, progress, score, keepsLink: goal.bonus === "heart" ? keepsLink : undefined };
+}
+
+export function cookingReviews(
+  game: GameSnapshot, actor: PlayerState, ranked: RankedCookingOption[], goal?: ReturnType<typeof cookingGoal>,
+): CoachReview[] {
   const results = ranked.map(o => turnResult(game, actor, o));
   const top = results[0];
   return ranked.map((o, index) => {
@@ -210,6 +275,14 @@ export function cookingReviews(game: GameSnapshot, actor: PlayerState, ranked: R
     if (finish) benefits.push(finishDifference(game, actor, finish, o));
     if (extra > 0) benefits.push(`The coach’s plan scores ${points(extra)} more this turn.`);
     if (top.hearts > mine.hearts) benefits.unshift("The coach links a friendship heart, letting you invite an extra guest at the party.");
+    if (goal) {
+      const best = goal.progress(ranked[0].endState);
+      const yours = goal.progress(o.endState);
+      if (best > yours) benefits.unshift(`The coach reaches ${best}/${goal.target} ${goal.label} this turn. Your plan reaches ${yours}/${goal.target}.`);
+      else if (best < goal.target && goal.keepsLink?.(ranked[0].endState) && !goal.keepsLink(o.endState)) {
+        benefits.unshift("The coach keeps a heart link available on your board. Your plan needs a new sweet to make a heart.");
+      }
+    }
     if (gifts > 0) benefits.push(`Your plan awards ${points(gifts)} more to rivals for completed sweets.`);
     if (mine.rivalHearts > top.rivalHearts) benefits.push("Your plan gives a rival an extra guest through a heart link.");
     if (top.wilds > mine.wilds) benefits.push("The coach saves an extra Universal Drop to fill any missing ingredient later.");

@@ -1,7 +1,7 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useGameSfx } from "../components/GameSfx";
-import { groveHealth, RUSH_HP, RUSH_MAGOLOR_HP, summitHealth, VOID_HP } from "../game/battleHealth";
+import { entryHp, groveHealth, RUSH_HP, RUSH_MAGOLOR_HP, summitHealth, VOID_HP } from "../game/battleHealth";
 import { RUSH_ROUTE, rushStatus, type RushSlot } from "../game/bossRush";
 import { stageById } from "../game/stages";
 import { available, type StageProgress } from "../game/campaign";
@@ -13,6 +13,15 @@ import "./rush.css";
 
 const bosses = ["Whispy Woods", "Dedede & Meta Knight", "Magolor"];
 const HANDOFF = 4200;
+
+function fightSummary(run: ReturnType<typeof rushStatus>) {
+  const [first, second] = run.rivals;
+  const enemy = run.soulForm ? "Magolor Soul" : bosses[run.index];
+  const remaining = run.outcome === "draw" ? "Both sides reached 0 HP."
+    : second !== undefined ? `Dedede had ${first} HP left and Meta Knight had ${second}.`
+    : `${enemy} had ${first} HP left.`;
+  return `${remaining} You dealt ${run.dealt} damage and lost ${run.lost} HP.`;
+}
 
 // Each slice is painted at the same pixel pitch as the matching door.
 // Foliage, faces, hands and wing cycles are the battle animations.
@@ -64,11 +73,11 @@ function Lineup({run, result, stages, reached}: {
         <span className="rush-unknown" aria-hidden="true">?</span>
         <div className="rush-caption"><strong>Fight {index+1}</strong><span>Opponent unknown</span></div>
       </li>;
-      const free = index < cleared;
-      const here = !!run && index === cleared;
+      const free = index < cleared || (!!run?.practice && run.index === index && run.outcome === "win");
+      const here = !!run && index === cleared && !free;
       const losses = run?.rush.clears ?? [];
       const lost = index < losses.length ? (losses[index - 1] ?? RUSH_HP) - losses[index] : run?.lost;
-      const label = free ? "Clear" : here ? run.between ? "Up next" : run.canResume ? "In progress" : "KO" : "";
+      const label = free ? "Clear" : here ? run.between ? "Up next" : run.canResume ? "In progress" : "HP left" : "";
       const health = free ? [0,0] : here && !run.between ? run.rivals : full[index];
       const soul = id==="dark" && !!run?.soulForm;
       const bars = id==="dark" && health[0]>VOID_HP ? [health[0]-VOID_HP,VOID_HP] : health;
@@ -80,7 +89,7 @@ function Lineup({run, result, stages, reached}: {
         <div className="rush-caption">
           <strong>{soul ? "Magolor Soul" : bosses[index]}</strong>
           <span>{label && <b>{label}</b>}
-            {free || (here && !run.canResume) ? lost ? `−${lost} HP` : "No damage" : bars.join(" + ") + " HP"}
+            {free ? lost ? `You lost ${lost} HP` : "No damage" : bars.join(" + ") + (here && !run.canResume ? "" : " HP")}
           </span>
         </div>
       </li>;
@@ -97,25 +106,29 @@ function Life({ hp }: { hp: number }) {
   </div>;
 }
 
-export default function BossRush({ slot, stages, result, notice, invalid, onClose, onStart, onContinue }: {
+export default function BossRush({ slot, stages, result, notice, invalid, finalHit, onClose, onStart, onContinue, onPractice }: {
   slot: RushSlot | null;
   stages: StageProgress;
   result: boolean;
   invalid?: boolean;
   notice?: string;
+  finalHit?: string;
   onClose: () => void;
   onStart: () => void;
   onContinue: () => void;
+  onPractice: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
   const main = useRef<HTMLButtonElement>(null);
   const [confirm, setConfirm] = useState(false);
   const [pause, setPause] = useState(false);
-  const heading = useId(), copy = useId();
+  const heading = useId(), copy = useId(), hitId = useId();
   const saved = slot && rushStatus(slot.room.game!);
-  const run = saved && (result || saved.canResume) ? saved : undefined;
+  const run = saved && (result || saved.canResume || saved.canPractice) ? saved : undefined;
+  const practiceWin = !!run?.practice && run.outcome === "win";
   const next = result && !!run?.between;
   const finished = result && !next;
+  const exchange = run?.canPractice && !practiceWin ? slot?.finalHit : finished ? finalHit : undefined;
   const { play } = useGameSfx();
 
   useLayoutEffect(() => {
@@ -125,8 +138,8 @@ export default function BossRush({ slot, stages, result, notice, invalid, onClos
   }, []);
   useLayoutEffect(() => { main.current?.focus({ preventScroll: true }); }, [confirm]);
   useEffect(() => {
-    if (result) play(next ? "success" : run?.complete ? "victory" : "stage-retry", { volume: .7 });
-  }, [result, next, run?.complete, play]);
+    if (result) play(next || practiceWin ? "success" : run?.complete ? "victory" : "stage-retry", { volume: .7 });
+  }, [result, next, practiceWin, run?.complete, play]);
 
   // Only count visible time. Moving focus to Save & exit holds the door.
   useEffect(() => {
@@ -152,16 +165,17 @@ export default function BossRush({ slot, stages, result, notice, invalid, onClos
   const cancel = () => confirm ? setConfirm(false) : onClose();
   const resume = !!run?.canResume;
   const title = confirm ? "Start over?" : next ? `Fight ${run!.cleared} clear!`
-    : finished ? run?.complete ? "Rush clear!" : run?.outcome === "draw" ? "Double KO!" : "Knockout!" : "Boss Rush";
+    : finished ? practiceWin ? "Practice clear!" : run?.complete ? "Rush clear!" : run?.outcome === "draw" ? "Double KO!" : "Knockout!" : "Boss Rush";
   const message = confirm ? "This replaces your saved rush. Your campaign and best clear stay safe."
     : next ? `${bosses[run!.cleared]} up next. You carry ${run!.hp} HP into the fight.`
-    : finished ? run?.complete ? "All three fights cleared on one health bar!"
-      : `${run!.cleared} of 3 cleared. Retry from Whispy Woods with ${RUSH_HP} HP.`
+    : practiceWin ? `You cleared fight ${run!.index + 1} with ${run!.hp} HP. Your saved rush and best are unchanged.`
+    : finished ? run?.complete ? "All three fights cleared on one health bar!" : fightSummary(run!)
+    : run?.canPractice ? `Last run · Fight ${run.index + 1} · ${fightSummary(run)}`
     : resume ? `Fight ${run!.cleared + 1} of 3 · ${run!.soulForm ? "Magolor Soul" : bosses[run!.cleared]}. Your run is saved on this device.`
     : "Three fights, one health bar. Your HP carries over with no healing between fights.";
   const action = confirm ? "Keep run" : next ? "Next fight" : resume ? "Continue run"
     : finished ? run?.complete ? "Run again" : "Retry rush" : "Start rush";
-  return createPortal(<dialog className="rush-screen" ref={ref} aria-labelledby={heading} aria-describedby={copy}
+  return createPortal(<dialog className="rush-screen" ref={ref} aria-labelledby={heading} aria-describedby={exchange ? copy + " " + hitId : copy}
     onCancel={event => { event.preventDefault(); cancel(); }}>
     <section className="rush-board">
       <header>
@@ -172,16 +186,21 @@ export default function BossRush({ slot, stages, result, notice, invalid, onClos
       <Lineup run={run} result={result} stages={stages} reached={slot?.best ? RUSH_ROUTE.length : saved?.cleared ?? 0} />
       <div className="rush-detail">
         <p id={copy} aria-live="polite">{message}</p>
+        {exchange && <p id={hitId} className="rush-exchange"><b>Final exchange</b> {exchange}</p>}
         {notice && <p role="alert">{notice}</p>}
-        {run?.rush.assisted ? <small>Trainer used · Unranked run</small> : !!slot?.best &&
+        {run?.canPractice && <small>Unranked practice · Same deal · Start with {entryHp(run.rush)} HP</small>}
+        {run?.rush.assisted && !run.practice ? <small>Trainer used · Unranked run</small> : !!slot?.best &&
           <small><Pin id="comet" />{result && slot.newBest ? "New best" : "Best clear"} · {slot.best} HP</small>}
       </div>
-      <footer>
+      <footer data-practice={!!run?.canPractice}>
         {confirm ? <button type="button" onClick={onStart} data-sfx="stage-play">Replace run</button> : result &&
           <button type="button" onClick={onClose} data-sfx="modal-close"
-            onFocus={() => setPause(true)} onBlur={() => setPause(false)}>{next ? "Save & exit" : "Exit rush"}</button>}
+            onFocus={() => setPause(true)} onBlur={() => setPause(false)}>{next ? "Save & exit" : run?.practice ? "Exit practice" : "Exit rush"}</button>}
         {!confirm && !result && resume &&
           <button type="button" onClick={() => setConfirm(true)}>New run</button>}
+        {!confirm && run?.canPractice && <button type="button" className="rush-practice" onClick={onPractice} data-sfx="stage-play">
+          {run.practice ? "Practice again" : "Practice this fight"}
+        </button>}
         <button type="button" ref={main} className="rush-go" data-sfx={confirm ? "modal-close" : "stage-play"}
           onClick={confirm ? cancel : resume ? onContinue : invalid ? () => setConfirm(true) : onStart}>
           {action}<i aria-hidden="true" />

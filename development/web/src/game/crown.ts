@@ -1,5 +1,8 @@
 import { armPartyMove, partyTell, resolvePartyChallenge, type Castle } from "./partyMoves";
+import { canSaveRaidSweet } from "./crownCounters";
+import { formatCount } from "./formatCount";
 import { INGREDIENTS } from "./data";
+import { marketGrid } from "./marketGrid";
 import { bossPartyResult, isBossParty } from "./bossParty";
 import { entryHp, groveHealth, RUSH_HP, summitHealth } from "./battleHealth";
 export { groveHealth, summitHealth } from "./battleHealth";
@@ -49,6 +52,7 @@ export type CrownFight = {
   buried?: Token[];
   invitations?: number;
   charge?: number;
+  appleHits?: string[];
 };
 
 export function maxLife(arena: CrownArena) {
@@ -79,6 +83,46 @@ export function crownBattle(game: GameSnapshot | undefined | null) {
     defending: game.phase==="making" && game.currentPlayerIndex===0, picks: game.drawActionsTaken } as const;
 }
 export type CrownBattle = NonNullable<ReturnType<typeof crownBattle>>;
+
+export function whispyRetryTip(battle:CrownBattle) {
+  const [hero,tree]=battle.players;
+  const guests=tree.guestScore-hero.guestScore;
+  const cooking=hero.score-tree.score+guests;
+  const lead=cooking>0?"You led cooking by "+cooking : cooking===0?"Cooking was tied":"Whispy led cooking by "+-cooking;
+  if(guests>0 && (cooking>=0 || guests>=-cooking)) {
+    const tip=tree.hearts>hero.hearts ? "Match corner faces on consecutive sweets for an extra invitation."
+      : "Choose guests who score for the colors of your finished sweets.";
+    return lead+". Whispy’s guests scored "+guests+" more than yours. "+tip;
+  }
+  const missed=hero.activeRecipes.find(card=>{
+    const holes=card.slots.filter(s=>!s.filled);
+    return holes.length===1 && battle.fight.appleHits?.includes(holes[0].slotId);
+  });
+  if(missed)return "An apple left "+missed.name+" one chip short. Save a matching chip on your tray and replace it after pick 3.";
+  return lead+". Give Whispy a chip for a red slot to earn 3 points. Leave the last slot open.";
+}
+
+export function castleRetryTip(battle:CrownBattle) {
+  const [hero,king,knight]=battle.players;
+  const rival=king.score>=knight.score ? king : knight;
+  const name=rival===king ? "Dedede" : "Meta Knight";
+  const gap=rival.score-hero.score;
+  const guests=rival.guestScore-hero.guestScore;
+  const cooking=gap-guests;
+  // StageRewards already states the margin. Identify everyone tied at the top.
+  const tie=king.score===knight.score
+    ? gap===0 ? `All three finished at ${hero.score}. ` : `Both rivals finished ${gap} ahead. `
+    : gap===0 ? `${name} also finished at ${hero.score}. ` : "";
+  if(guests>0 && guests>=cooking) {
+    const tip=rival===king && battle.fight.invitations
+      ? "Stop the courier by filling two slots on one of your sweets."
+      : rival.hearts>hero.hearts ? "Match corner faces on consecutive sweets for another invitation."
+      : "Pick guests who match your finished sweets’ colors.";
+    return tie+`${name} scored ${guests} more from guests. `+tip;
+  }
+  const lead=cooking>0 ? `${name} earned ${cooking} more cooking ${cooking===1?"point":"points"}. ` : "";
+  return tie+lead+"Fill a rival’s red slot for 3 points without finishing their sweet.";
+}
 
 export const attackPick = { apple:3, roots:1, gust:2, raid:2, hammer:2, slash:2, tornado:1, launch:3 } as const;
 export const attackNames: Record<CrownAttack,string> = {
@@ -115,15 +159,25 @@ export function noteBossGift(game:GameSnapshot, seat:number, red:boolean) {
   if ((move.kind === "slash" && seat === 2) ||
       (move.kind === "hammer" && seat === 1 && (!move.party.red || red))) move.party.parried = true;
 }
-export function warning(move: CrownMove) {
+const marketPlaces=["Top left","Top center","Top right","Middle left","Center","Middle right","Bottom left","Bottom center","Bottom right"];
+export function warning(move: CrownMove,game?:GameSnapshot) {
   if (move.result) return move.result.message;
   switch (move.kind) {
-    case "apple": return "The apple knocks off the ingredient in the marked spot";
-    case "roots": return "Grab a marked chip before the roots pull them under";
+    case "apple": return "Keep the marked spot empty or finish its sweet";
+    case "roots": return "Take a marked chip before it sinks";
     case "gust": return "Empty your tray or a chip blows away";
-    case "raid": return move.recipe ? "Finish the marked sweet before a Dee steals a chip"
-      : move.type ? "Use the marked " + INGREDIENTS[move.type].label + " before a Dee steals it"
-      : "Take the marked chip before a Dee steals it";
+    case "raid": {
+      if(!move.marks.length)return "No chip in reach · Raid missed";
+      if(move.recipe) {
+        const card=game?.players[0].activeRecipes.find(r=>r.instanceId===move.recipe);
+        return "Finish "+(card?.name ?? "the marked sweet")+" by pick 2";
+      }
+      if(move.type)return "Use the marked "+INGREDIENTS[move.type].label+" by pick 2";
+      const prize=game?.market.find(t=>t.id===move.marks[0]);
+      const position=game && marketPlaces[marketGrid(game).indexOf(move.marks[0])];
+      return position && prize?.kind==="ingredient" ? position+" "+prize.type+" · Take by pick 2"
+        : "Take the marked chip by pick 2";
+    }
     case "hammer": return "Take a marked chip or Dedede forges a wild";
     case "slash": return "Hit Meta Knight or lose your next pick";
     case "tornado": return "Place your first pick or lose the chips on your tray";
@@ -214,19 +268,26 @@ export function armCrownMove(game: GameSnapshot, capacity = 3) {
   if (kind === "raid") {
     // The marching Dee follows the chip itself. Spending it or finishing
     // the sweet before the deadline is a legitimate escape.
-    if (hero.reserve.length) {
-      const spendable = hero.reserve.filter(t=>t.type==="wild" || open.has(t.type));
+    const spendable = hero.reserve.filter(t=>t.type==="wild" || open.has(t.type));
+    // A tray exchange can happen after the first pick, never after the
+    // second. Only ordinary chips can be traded for a Universal Drop.
+    const exchange = hero.reserve.every(t=>t.type!=="wild") && (hero.reserve.length===3
+      || hero.reserve.length===2 && market.some(t=>t.type!=="wild"));
+    const finishable=hero.reserve.length ? [] : sweets.filter(card=>canSaveRaidSweet(game,card,due));
+    if (spendable.length || exchange) {
       const chip = choose(game, spendable.length ? spendable : hero.reserve, "pantry");
       move.marks.push(chip.id);
       move.type = chip.type;
-    } else if (sweets.length) {
-      const sweet = choose(game, sweets, "dessert");
+    } else if (finishable.length) {
+      const sweet = choose(game, finishable, "dessert");
       const slot = choose(game, occupied(sweet), "filling");
       move.recipe = sweet.instanceId;
       move.slot = slot.slotId;
       move.marks.push(slot.filled!.tokenId);
-    } else if (market.length) {
-      move.marks.push(choose(game, desirable.length ? desirable : market, "prize").id);
+    } else if (reachable.length) {
+      // Fall back to a market rescue instead of demanding a missing
+      // ingredient or a third draw after the theft would have resolved.
+      move.marks.push(choose(game, desirable.length ? desirable : reachable, "prize").id);
     }
   }
   if (kind === "roots" || kind === "hammer") {
@@ -361,6 +422,7 @@ export function resolveCrownMove(game: GameSnapshot, capacity: number, closing =
       if (!card) return safe("Sweet finished · The new card is safe");
       const lost = move.slot && takeFromCard(card,move.slot);
       if (!lost) return safe("The apple landed on an empty spot");
+      if(move.party)(fight.appleHits??=[]).push(lost.slot);
       return hit("Apple knocked off " + INGREDIENTS[lost.type].label,[lost]);
     }
     case "roots": {
@@ -470,7 +532,7 @@ function resolvePartyMove(game:GameSnapshot, fight:CrownFight, move:CrownMove, c
     case "tornado":
       if (!served) return closing ? safe("Nothing to copy") : undefined;
       knight.score += Math.min(4,served.points);
-      return hit("Meta Knight copied " + Math.min(4,served.points) + " points");
+      return hit("Meta Knight copied " + formatCount(Math.min(4,served.points), "point"));
     case "launch":
       if (hero.hearts > start.hearts) return safe("Heart formed · Launch stopped");
       if (!closing) return;

@@ -8,6 +8,8 @@ import nightMask from "./banquet/nightSky.png";
 import starArt from "./banquet/star.png";
 import room from "./castleRoom.json";
 import sheetURL from "./art/crown-actors.webp?no-inline";
+import moonURL from "./art/crown-actors-night.webp?no-inline";
+import canopyURL from "./art/crown-canopy.webp?no-inline";
 import catalog from "./art/crown-actors.json";
 import soulURL from "./art/magolor.webp?no-inline";
 import kirby from "./art/kirby.webp";
@@ -51,8 +53,9 @@ export function texture(url:string) {
 }
 export function loadPaint(arena:CrownArena | undefined, night:boolean, story=false) {
   const layers=[sheetURL,soulURL];
+  if(night)layers.push(moonURL);
   if(arena)layers.push(scenery[arena][+night]);
-  if(arena==="grove")layers.push(scenery.verge[+night],scenery.trunk[+night],DECK_ART.sweetBack);
+  if(arena==="grove")layers.push(scenery.verge[+night],scenery.trunk[+night],canopyURL,DECK_ART.sweetBack);
   if(story && arena==="grove")layers.push(kirby);
   if(story && arena==="summit")layers.push(scenery.castle[+night]);
   return Promise.all(layers.map(url => {
@@ -107,18 +110,15 @@ export function glow(c:Context,x:number,y:number,r:number,col:string) {
   c.drawImage(sprite,x-r,y-r,d,d);
 }
 
-let moonSheet: HTMLCanvasElement|undefined;
+// Keep the night poses on the same decoded-image path as the day poses.
+// A cached tinted canvas can stay blank after its backing store is lost.
 function actors(night:boolean) {
-  const img=texture(sheetURL);
-  if(!night || !img.naturalWidth) return img;
-  if(!moonSheet) {
-    const c=buffer(img.naturalWidth,img.naturalHeight);
-    c.drawImage(img,0,0);
-    c.globalCompositeOperation="source-atop";
-    pixel(c,0,0,"#5131a333",img.naturalWidth,img.naturalHeight);
-    moonSheet=c.canvas;
+  if(night) {
+    const moon=texture(moonURL);
+    if(moon.complete && moon.naturalWidth)return moon;
   }
-  return moonSheet;
+  // The untinted sheet also supplies unlit effects.
+  return texture(sheetURL);
 }
 export function stamp(c:Context,key:string,x:number,y:number,s=1,dir=1,angle=0,night=false) {
   const img=actors(night);
@@ -417,61 +417,25 @@ export function ghost(c:Context,x:number,y:number,width:number,t:number,pose:Pos
   c.drawImage(ctx.canvas,round(x-w/2),round(y-h/2),w,h);
 }
 
-// The native canopy has a 64px repeat and a shallower end over the eyes.
-// Keep those pixels intact. The rounded portrait sprite is already warped
-// to fit its silhouette, so it only belongs in the small standalone shots.
-const foliage: ({back:HTMLCanvasElement; brow:HTMLCanvasElement; spray:HTMLCanvasElement} | undefined)[]=[];
-function leafLayers(night:boolean) {
-  const cached=foliage[+night];
-  if(cached)return cached;
-  const sheet=texture(sheetURL);
-  if(!sheet.naturalWidth)return;
-  const [a,b,w,h]=frames.canopy;
-  function leaves(start:number,width:number) {
-    const g=buffer(width,h);
-    g.drawImage(sheet,a+start,b,width,h,0,0,width,h);
-    g.globalCompositeOperation="source-atop";
-    const shade=g.createLinearGradient(0,8,0,h);
-    shade.addColorStop(0,night?"#09103ce6":"#07302cc4");
-    shade.addColorStop(.57,night?"#122557a1":"#0f554464");
-    shade.addColorStop(1,night?"#15305454":"#124b2612");
-    g.fillStyle=shade;
-    g.fillRect(0,0,width,h);
-    return g;
-  }
-
-  const brow=leaves(101,w-101);
-  const spray=leaves(82,160);
-  // Trim along the dark outlines of the outside leaves. The two ends
-  // tuck behind the upper layer without a straight vertical cut.
-  for(let y=0;y<h;y++) {
-    const left=round(Math.max(0,(y-18)*.68+2*sin(y*.65)));
-    const right=round(Math.max(0,(y-16)*.83+2*sin(y*.5)));
-    spray.clearRect(0,y,left,1);
-    spray.clearRect(spray.canvas.width-right,y,right,1);
-  }
-  const back=buffer(1024,384);
-  const row=leaves(0,128).canvas;
-  for(let y=back.canvas.height-h,i=0;y>-h;y-=32,i++) {
-    for(let x=-(i*43%128);x<back.canvas.width;x+=128)back.drawImage(row,x,y);
-  }
-  return foliage[+night]={back:back.canvas,brow:brow.canvas,spray:spray.canvas};
-}
-
 export function canopy(c:Context,x:number,y:number,reach:number,t:number,night:boolean,fruit=0,gust=0) {
-  if(reach<200) {
+  const leaves=texture(canopyURL);
+  if(reach<200 || !leaves.complete || !leaves.naturalWidth) {
     stamp(c,"crownLeaves",x,y+2+round(1.6*sin(t*1.4)),1,1,0,night);
     return;
   }
-  const layers=leafLayers(night);
-  if(!layers)return;
-  const {back,brow,spray}=layers;
+  // crown-canopy.mjs packs each theme's background, brow and trimmed
+  // side spray together. Move each piece independently on the breeze.
+  const [,,width,h]=frames.canopy;
+  const backWidth=1024,backHeight=384,browWidth=width-101;
+  const top=night?backHeight+h:0,row=top+backHeight;
+  const brow=(left:number,dy:number)=>c.drawImage(leaves,0,row,browWidth,h,left,dy,browWidth,h);
+  const spray=(left:number)=>c.drawImage(leaves,256,row,160,h,left,-h,160,h);
   c.save();
   c.translate(round(x),round(y));
-  c.drawImage(brow,-130,-4+round(1.5*sin(t*1.4)));
+  brow(-130,-4+round(1.5*sin(t*1.4)));
   c.save();
   c.scale(-1,1);
-  c.drawImage(brow,-139,-3+round(1.5*sin(t*1.3)));
+  brow(-139,-3+round(1.5*sin(t*1.3)));
   c.restore();
   // Move whole overlapping boughs on the breeze. Only their placement
   // follows the apple stems as the stage changes width.
@@ -486,7 +450,7 @@ export function canopy(c:Context,x:number,y:number,reach:number,t:number,night:b
       c.save();
       c.translate(round(at+gust*(i?8:2)),drop+sway+round(2*gust*sin(18*t+phase)));
       c.scale(i%2?size:-size,size);
-      c.drawImage(spray,-100,-spray.height);
+      spray(-100);
       c.restore();
     }
     c.restore();
@@ -498,13 +462,13 @@ export function canopy(c:Context,x:number,y:number,reach:number,t:number,night:b
     c.save();
     c.translate(i*110+23+round(gust*7*Math.sign(i)),round(36+6*sin(phase)+2*sin(t*.95+phase)+4*gust*sin(t*15+phase)));
     c.scale(i%2?size:-size,size);
-    c.drawImage(spray,-80,-spray.height);
+    spray(-80);
     c.restore();
   }
   // Cover the straight tops of the sprays, including in taller story shots.
   const drift=round(2*sin(t*.93));
-  for(let left=-Math.ceil(reach/back.width)*back.width;left<reach;left+=back.width)
-    c.drawImage(back,left,drift-back.height+22);
+  for(let left=-Math.ceil(reach/backWidth)*backWidth;left<reach;left+=backWidth)
+    c.drawImage(leaves,0,top,backWidth,backHeight,left,drift-backHeight+22,backWidth,backHeight);
   c.restore();
 }
 // Same peach and cinnamon inks as the original bark frame and its

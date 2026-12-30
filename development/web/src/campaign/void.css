@@ -158,7 +158,7 @@ div.void-soul { aspect-ratio: 4 / 3; }
   width: min(52cqw,56cqh);
   translate: -50% -50%;
 }
-:root [data-void] .stage-pick h2 {
+:root [data-void] .stage-pick .stage-pick-title {
   width: min(29cqw,40cqh,434px);
   top: 41%;
   background-image: url(./art/pick-night.webp);
@@ -176,7 +176,7 @@ div.void-soul { aspect-ratio: 4 / 3; }
   [data-void] .stage-choices { --sweet: min(29cqw,32cqh); top: 70%; gap: 2.3cqw; }
   [data-void] .stage-choices button { font-size: clamp(11px,2.7cqw,20px); }
   [data-void] .stage-pick .void-soul { top: 29%; width: min(97cqw,51cqh); }
-  :root [data-void] .stage-pick h2 { top: 45%; width: min(54cqw,39cqh); }
+  :root [data-void] .stage-pick .stage-pick-title { top: 45%; width: min(54cqw,39cqh); }
 }
 
 
@@ -209,7 +209,7 @@ div.void-soul { aspect-ratio: 4 / 3; }
   border-color: var(--void-aura);
 }
 :root [data-void] .cs h2, :root [data-void] .cb, :root [data-void] .cb strong,
-:root [data-void] .cb span, :root [data-void] .recent-activity p {
+:root [data-void] .cb span, :root [data-void=making] .recent-activity p {
   color: var(--void-ink);
   text-shadow: 0 2px 3px #000, 0 0 6px #000;
 }
@@ -268,6 +268,15 @@ div.void-soul { aspect-ratio: 4 / 3; }
   z-index: 3;
   isolation: isolate;
 }
+.void-hud .boss-invites {
+  grid-column:3;
+  text-shadow:0 2px 3px #05010c,0 0 5px #05010c;
+}
+@media (min-width:621px) {
+  .void-hud .boss-invites { font-size:clamp(13px,1.24vw,27px); }
+}
+/* Only the Rush health meters follow the player down a narrow screen. */
+[data-void] .c1l .void-hud[data-party-boss] { background:none; position:relative; }
 .void-hud .void-soul {
   position: absolute;
   bottom: -24px;
@@ -335,6 +344,29 @@ div.void-soul { aspect-ratio: 4 / 3; }
   background: repeating-linear-gradient(90deg,transparent 0 calc(6.25% - 2px),#14091d91 calc(6.25% - 2px) 6.25%);
 }
 .void-health[data-low=true] .void-meter { outline: 2px solid #ff647b; }
+.void-forms {
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:clamp(7px,.55vw,12px);
+  position:relative;
+}
+.void-forms .void-meter[data-active=false] {
+  --bar:#b495e9;
+  --lit:#ebddff;
+  --shade:#6340aa;
+  box-shadow:0 0 0 2px #8267a4,0 4px 0 2px #0a0410;
+}
+.void-health[data-low=true] .void-forms .void-meter[data-active=false] { outline:none; }
+.void-forms .void-meter[data-active=true] { box-shadow:0 0 0 2px var(--bar),0 4px 0 2px #0a0410; }
+.void-forms small { position:absolute; right:0; top:calc(100% + 8px); font-size:max(11px,.78em); color:var(--void-ink); }
+.void-last-sweets {
+  max-width:21em;
+  padding-inline:.35em;
+  font:750 clamp(11px,1.07vw,20px)/1.26 Nunito,sans-serif;
+  text-shadow:0 2px 3px #05010c,0 0 5px #05010c;
+  color:var(--void-ink);
+}
+.void-last-sweets strong { display:block; color:var(--void-aura); font:650 1.17em/1.2 Fredoka,sans-serif; }
 .void-health > b {
   position: absolute;
   top: 100%;
@@ -442,6 +474,7 @@ div.void-soul { aspect-ratio: 4 / 3; }
   :root .cottage-app[data-void=making] .c1l .cp.adaptive-table {
     --active-seat-scale: 1;
     --compact-two-board-size: min(30cqw, 72cqh, calc(100cqh - clamp(175px, 21dvh, 239px)));
+    --void-board-top: clamp(57px,8cqh,118px);
     grid-area: board;
     height: 100%;
     min-height: 0;
@@ -449,7 +482,7 @@ div.void-soul { aspect-ratio: 4 / 3; }
     align-self: stretch;
   }
   :root .cottage-app[data-void=making] .adaptive-table.player-count-2 :is(.ct,.cu,.adaptive-opponent-0) {
-    top: clamp(57px,8cqh,118px);
+    top: var(--void-board-top);
   }
   :root .cottage-app[data-void=making] .c1l .recent-activity {
     left: clamp(14px,1.4vw,34px);
@@ -467,10 +500,20 @@ div.void-soul { aspect-ratio: 4 / 3; }
     -webkit-line-clamp: 2;
     overflow: hidden;
   }
-  :root .cottage-app[data-void=making] .ct > .sweets-deck {
-    top: calc(100% + 13px);
+  :root .cottage-app[data-void=making] .adaptive-table .ct > .sweets-deck {
+    /* Fit the floating props in the lane below the fixed-size board.
+       An overhanging canvas otherwise makes a scrollbar flicker mid-turn. */
+    --deck-offset: clamp(21px,3.2dvh,47px);
+    --deck-room: calc(100cqh - var(--void-board-top) - var(--compact-two-board-size) - var(--deck-offset));
+    top: calc(100% + var(--deck-offset));
+    margin: 0;
     left: 82%;
-    width: min(5cqw,11cqh,96px);
+    width: min(5cqw,11cqh,96px,calc(var(--deck-room) - var(--deck-gap) - var(--deck-count) - 3px));
+  }
+  /* The canvas reaches 28% past the pouch, plus 7% at the bottom
+     of its bob. Keep four pixels spare at the default -8px offset. */
+  [data-void=making] .ct > .sweets-deck .drop-pouch {
+    max-width: calc((var(--deck-room) + 4px) / 1.35);
   }
 }
 @media (861px <= width < 1220px) {
@@ -504,7 +547,10 @@ div.void-soul { aspect-ratio: 4 / 3; }
   [data-void=making] .recent-activity li:nth-child(n+3) { display: none; }
 }
 @media (max-width: 860px) {
-  .cottage-app[data-void][data-view=game] .c1u { padding: 8px 12px; overflow: visible; }
+  .cottage-app[data-void][data-view=game] .c1u { max-width:100%; padding: 8px 12px; overflow: visible; }
+  /* Clip just the drifting edges of the scenery. A scroll container here
+     would also stop the health bar from following the player. */
+  .cottage-app[data-void=making] { overflow-x:clip; }
   [data-void] .c1l:has(.adaptive-table) { grid-template-rows: auto auto auto auto auto; }
   [data-void] .c1l .cs { flex-flow: row wrap; gap: 7px; }
   [data-void] .c1l .cs .c19 { width: auto; }
@@ -559,9 +605,124 @@ div.void-soul { aspect-ratio: 4 / 3; }
   font: 750 clamp(12px,.92vw,19px)/1.22 Nunito,sans-serif;
   text-shadow: 0 2px 2px #020107;
 }
-.void-warning > div { min-width: 0; }
+.void-warning > div { min-width: 0; text-wrap: balance; }
 .void-warning[data-spell=thorns] { --spell-color: #ff86a8; }
 .void-warning[data-spell=beam] { --spell-color: #78eaff; }
+.void-warning[data-spell=beam][data-story=true] { --spell-color:#ffce71; }
+.thorn-pending { color:#ffb3cf; font:650 max(10px,.87em)/1.1 Fredoka,sans-serif; }
+:root [data-void] .c4 .token-button[data-void-target=beam] { z-index:2; }
+/* The three marks can form a row. Size the caption from the market board
+   and keep its symbol opposite the demand counters, clear of the art. */
+/* Move counts on every row together so two neighboring chips never
+   appear to share a red and a normal requirement. */
+:root [data-void] .c4:has(.beam-tag) .token-button .market-token-demand {
+  top:4%;
+  bottom:auto;
+  right:0;
+}
+.beam-key, .beam-tag {
+  --beam:#ffe097;
+  --beam-ink:#481332;
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  position:absolute;
+  z-index:4;
+  left:50%;
+  bottom:-4%;
+  translate:-50%;
+  width:94%;
+  padding:.12em 0 .16em;
+  font:700 clamp(8px,2.95cqw,18px)/1.04 Fredoka,sans-serif;
+  letter-spacing:-.03em;
+  background:var(--beam);
+  color:var(--beam-ink);
+  box-shadow:0 0 0 1.5px var(--beam-ink),0 2px 3px #120318bb;
+  border-radius:.35em;
+  white-space:nowrap;
+  text-align:center;
+  pointer-events:none;
+}
+.beam-key { display:none; }
+.beam-tag::before {
+  content:"!";
+  position:absolute;
+  left:0;
+  bottom:10.4cqw;
+  display:grid;
+  place-items:end center;
+  background:var(--beam);
+  color:var(--beam-ink);
+  width:4.4cqw;
+  height:4cqw;
+  clip-path:polygon(50% 0,100% 100%,0 100%);
+  font:900 3.2cqw/.94 Nunito,sans-serif;
+}
+:is(.beam-key,.beam-tag)[data-shield=true] { --beam:#9dfaff; --beam-ink:#171244; }
+.beam-tag[data-shield=true]::before, .beam-tag[data-shield=true]::after {
+  content:"";
+  width:3.9cqw;
+  clip-path:polygon(50% 0,100% 16%,92% 67%,50% 100%,8% 67%,0 16%);
+}
+.beam-tag[data-shield=true]::after {
+  position:absolute;
+  left:.5cqw;
+  bottom:11.05cqw;
+  background:var(--beam-ink);
+  width:2.9cqw;
+  height:2.9cqw;
+}
+/* On a split phone table, an entire chip can be less than 24px wide.
+   Give the row one caption beneath the tray, with a shield on each chip. */
+@container (max-width:244px) {
+  .c4:has(.beam-tag) .beam-key {
+    display:block;
+    bottom:auto;
+    top:73%;
+    width:auto;
+    font-size:clamp(10px,6.4cqw,13px);
+    padding:.15em .48em;
+  }
+  .beam-tag { font-size:0; background:none; box-shadow:none; }
+  .beam-tag::before, .beam-tag[data-shield=true]::before {
+    bottom:9.15cqw;
+    left:-5%;
+    width:6cqw;
+    height:6.5cqw;
+    font-size:5cqw;
+  }
+  .beam-tag[data-shield=true]::after {
+    bottom:10.46cqw;
+    left:.18cqw;
+    width:4.28cqw;
+    height:4.35cqw;
+  }
+  :root [data-void] .c4:has(.beam-tag) .token-button .market-token-demand {
+    flex-direction:column;
+    gap:0;
+    right:-4%;
+    top:0;
+  }
+  :root [data-void] .c4:has(.beam-tag) .market-token-demand b {
+    width:clamp(9px,6.7cqw,13px);
+    height:clamp(9px,6.7cqw,13px);
+    font-size:clamp(7.5px,4.7cqw,9px);
+  }
+}
+:root [data-void] .c4 .token-button:has(.beam-tag)::before {
+  content:"";
+  position:absolute;
+  inset:.5%;
+  border:clamp(2px,.2vw,5px) solid #ffe097;
+  border-radius:50%;
+  box-shadow:0 0 0 1.5px #401438,inset 0 0 0 1.5px #401438;
+  pointer-events:none;
+  z-index:2;
+}
+:root [data-void] .c4 .token-button:has(.beam-tag[data-shield=true])::before {
+  border-color:#9dfaff;
+  box-shadow:0 0 0 1.5px #171244,inset 0 0 0 1.5px #171244;
+}
 .void-warning[data-spell=vortex] { --spell-color: #dc9cff; }
 .void-warning[data-outcome=blocked] { --spell-color: var(--void-aura); }
 .void-warning strong {
@@ -670,8 +831,10 @@ div.void-soul { aspect-ratio: 4 / 3; }
   transition: none;
 }
 :root [data-void] .adaptive-table .ct > .sweets-deck {
+  --deck-gap: clamp(13px,1.25vw,21px);
+  --deck-count: clamp(11px,.91vw,16px);
   margin: clamp(16px,2.2dvh,34px) 0 0;
-  gap: clamp(13px,1.25vw,21px);
+  gap: var(--deck-gap);
   filter: none;
 }
 :root .cottage-app[data-void] .adaptive-table .sweets-deck__stack {
@@ -689,7 +852,7 @@ div.void-soul { aspect-ratio: 4 / 3; }
 }
 :root [data-void] .adaptive-table .sweets-deck__stack img { filter: none; image-rendering: auto; }
 :root [data-void] .adaptive-table .sweets-deck__count {
-  font-size: clamp(11px,.91vw,16px);
+  font-size: var(--deck-count);
   color: var(--void-ink);
   text-shadow: 0 1px 2px #000;
   white-space: nowrap;
@@ -708,6 +871,7 @@ div.void-soul { aspect-ratio: 4 / 3; }
 
 /* Bring the final guest totals back to the Void. */
 body:has([data-void=finished] .void-ending) { overflow-y: auto; }
+:root [data-void=finished] .c1u { max-width:100%; }
 :root [data-void=finished] :is(.c1u,.c1n,.phase-finished) {
   height: auto;
   overflow: visible;
@@ -733,6 +897,8 @@ body:has([data-void=finished] .void-ending) { overflow-y: auto; }
 }
 .void-ending {
   display: grid;
+  grid-template-columns:minmax(0,1fr);
+  min-width:0;
   justify-items: center;
   gap: clamp(16px,2.6vh,32px);
   width: min(100%,1250px);
@@ -742,6 +908,42 @@ body:has([data-void=finished] .void-ending) { overflow-y: auto; }
   outline: none;
 }
 .void-ending h2 { font-size: clamp(32px,min(6.25vw,8.4vh),86px); text-wrap: balance; }
+/* Keep the handoff above the score even on a scrolling phone. Only the
+   dialogue needs the cinematic's extra overscan on portrait displays. */
+.cottage-app[data-void=finished]:has(.void-homecoming) {
+  position:relative;
+  --grove-height:min(100dvh,145vw);
+  background:#101831;
+}
+.void-homecoming {
+  position:absolute;
+  inset:0 0 auto;
+  height:var(--grove-height);
+  z-index:1;
+  pointer-events:none;
+  background:#153641;
+}
+.void-homecoming .crown-film { position:absolute; inset:0; height:100%; mask-image:none; }
+.void-homecoming::after {
+  content:"";
+  position:absolute;
+  inset:0;
+  background:linear-gradient(180deg,transparent 27%,#0c2234db 49%,#101831);
+}
+[data-void=finished] .phase-finished:has(.void-ending[data-rescued=true]) {
+  grid-template-rows:auto;
+  align-content:start;
+  padding-block:calc(var(--grove-height) * .36) 1em;
+}
+.void-ending[data-rescued=true] {
+  --void-aura:#ffdf84;
+  --void-note:#e4fff3;
+  --void-paper:#102e39;
+  --void-glass:#204854;
+  --void-line:#92d9b7;
+  gap:clamp(9px,1.45dvh,26px);
+}
+.void-ending[data-rescued=true] h2 { font-size:clamp(32px,min(6vw,7dvh),76px); text-shadow:0 .05em #162135,0 0 .23em #112038; }
 .void-ending > p {
   color: var(--void-note);
   font: 750 clamp(15px,1.45vw,24px)/1.3 Nunito,sans-serif;
@@ -763,6 +965,31 @@ body:has([data-void=finished] .void-ending) { overflow-y: auto; }
 .void-ending .stage-result { max-width: min(100%,32em); }
 .void-actions { display: flex; gap: 13px; flex-wrap: wrap; justify-content: center; }
 .void-actions button:first-child { background: var(--void-aura); color: #110b1e; border-color: #e0ffc1; }
+.void-ending[data-rescued=true] .stage-results { gap:.65em; padding:.65em .85em; }
+.void-ending[data-rescued=true] .stage-unlocks button { padding:.24em .5em; }
+.void-ending[data-rescued=true] .stage-unlocks :is(img,.souvenir-pin) { width:1.93em; height:1.93em; }
+@media (max-height:800px), (max-width:860px) {
+  .void-ending[data-rescued=true] .boss-totals :is(th,td) { padding-block:.18em; }
+  .void-ending[data-rescued=true] .stage-unlocks { gap:.35em; }
+  .void-ending[data-rescued=true] .void-actions { gap:9px; }
+  .void-ending[data-rescued=true] .void-actions button { padding:.63em 1.13em; }
+}
+@media (max-width:620px) {
+  .void-ending[data-rescued=true] .stage-results { padding:.64em .45em; font-size:13px; }
+  .void-ending[data-rescued=true] .stage-unlocks:has(button:nth-of-type(3)) {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    align-items:stretch;
+  }
+  .void-ending[data-rescued=true] .stage-unlocks strong { grid-column:1/-1; }
+  .void-ending[data-rescued=true] .stage-unlocks button { text-align:left; gap:.35em; padding:.28em .4em; }
+  .void-ending[data-rescued=true] .void-actions {
+    display:grid;
+    grid-template-columns:repeat(2,minmax(0,1fr));
+    width:min(100%,22em);
+  }
+  .void-ending[data-rescued=true] .void-actions button { padding-inline:.38em; }
+}
 /* Hold achievements until the knockout. Keep the controls and rewards clear. */
 [data-void=finished] .achievement-toast {
   position: absolute;

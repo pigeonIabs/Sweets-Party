@@ -24,12 +24,23 @@ function orchard():Apple[]{
   }));
 }
 
+function pullDistance(a:MapWalk,apple:Apple){
+  const dx=(apple.u-a.x)*a.face-8,dy=a.y-10-apple.v;
+  return dx< -14||dy< -19 ? Infinity : (dx/102)**2+(dy/162)**2;
+}
+
 export class Orchard {
   apples=orchard();
+  tried=false;
   private pull?:{apple:Apple,age:number,returning:boolean};
   private pause=0;
   heart?:{x:number,y:number,age:number};
   buzz=0;
+
+  hint(a:MapWalk){
+    const low=this.apples[1];
+    if(!this.tried&&a.canInhale&&pullDistance(a,low)<1)return low;
+  }
 
   resetPull(){
     if(this.pull){
@@ -57,12 +68,13 @@ export class Orchard {
       apple.flutter=max(0,apple.flutter-dt);
       apple.bend*=max(0,1-12*dt);
       if(!breathing||apple.away||this.pause||this.pull)continue;
-      const dx=(apple.u-mx)*a.face,dy=my-apple.v;
-      if(dx< -14||dy< -19)continue;
-      const distance=(dx/102)**2+(dy/162)**2;
+      const distance=pullDistance(a,apple);
       if(distance<score){nearest=apple;score=distance;}
     }
-    if(nearest)this.pull={apple:nearest,age:0,returning:false};
+    if(nearest){
+      this.tried=true;
+      this.pull={apple:nearest,age:0,returning:false};
+    }
     if(!this.pull)return false;
     const {apple}=this.pull;
     // If the player takes off, release the branch. Its fruit springs

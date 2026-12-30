@@ -200,6 +200,12 @@
   overflow-wrap: anywhere;
 }
 .guest-choice-caption small { color: var(--jam); font-size: .95em; font-weight: 650; }
+.guest-choice-caption .guest-block {
+  color:var(--paper-ink);
+  font:650 .84em/1.16 var(--display);
+  text-wrap:balance;
+  margin-top:.2em;
+}
 .guest-blind small { color: var(--note); }
 :is(.party-mode, .final-results) :is(button, article, summary, [tabindex]):focus-visible {
   outline: 3px solid var(--jam);
@@ -271,6 +277,7 @@
 }
 .party-score-line { color: var(--note); justify-content: space-between; }
 .party-score-line b { color: var(--paper-ink); }
+.party-cooking small { display:block; font-size:.88em; }
 .party-score-line i, .final-standings > li > p span { color: var(--jam); font-style: normal; }
 .party-sweets-history, .party-invites {
   display: grid;

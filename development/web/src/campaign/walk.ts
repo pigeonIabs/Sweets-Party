@@ -16,6 +16,7 @@ export type WalkPath = {
   overhang?: {wall:number;drop:number;rim:number;roof:number;headroom:number};
   ledges: readonly [number, number, number, ...unknown[]][];
   doors: readonly [number, number, ...unknown[]][];
+  doorReach?: Readonly<Record<number, number>>;
   cliffs?: readonly [edge:number,top:number][];
 };
 type Trip = {
@@ -251,9 +252,13 @@ export class MapWalk {
     return now - this.pushingSince > 500;
   }
 
+  doorReach(index: number) {
+    return this.path?.doorReach?.[index] ?? TRAIL_DOOR_REACH;
+  }
+
   get near() {
     if (this.path) return this.floor === AIR ? AIR : this.path.doors.findIndex(
-      ([x,y]) => Math.abs(this.y-y) < 3 && Math.abs(this.x-x) <= TRAIL_DOOR_REACH);
+      ([x,y],i) => Math.abs(this.y-y) < 3 && Math.abs(this.x-x) <= this.doorReach(i));
     const door = this.world.doors[this.floor];
     return door && Math.abs(this.x - door[0]) <= DOOR_REACH ? this.floor : AIR;
   }
